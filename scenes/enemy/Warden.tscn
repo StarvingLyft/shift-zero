@@ -1,0 +1,80 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy/Warden.gd" id="1_warden"]
+[ext_resource type="Script" path="res://scripts/enemy/WardenStateMachine.gd" id="2_fsm"]
+[ext_resource type="Script" path="res://scripts/enemy/states/PatrolState.gd" id="3_patrol"]
+[ext_resource type="Script" path="res://scripts/enemy/states/ChaseState.gd" id="4_chase"]
+[ext_resource type="Script" path="res://scripts/enemy/states/SearchState.gd" id="5_search"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_warden"]
+radius = 0.45
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
+albedo_color = Color(0.16, 0.17, 0.2, 1)
+metallic = 0.4
+roughness = 0.45
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
+radius = 0.44
+height = 1.75
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eye"]
+albedo_color = Color(1, 0.35, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.3, 0.15, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_eye"]
+size = Vector3(0.55, 0.18, 0.22)
+
+[node name="Warden" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_warden")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_warden")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+path_desired_distance = 0.6
+target_desired_distance = 0.6
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="BodyMesh" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("CapsuleMesh_body")
+surface_material_override/0 = SubResource("StandardMaterial3D_body")
+
+[node name="EyeMesh" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, -0.36)
+mesh = SubResource("BoxMesh_eye")
+surface_material_override/0 = SubResource("StandardMaterial3D_eye")
+
+[node name="StatusLight" type="OmniLight3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+light_color = Color(0.25, 0.7, 1, 1)
+light_energy = 1.5
+omni_range = 4.0
+
+[node name="VisionLight" type="SpotLight3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.35, -0.45)
+light_color = Color(0.25, 0.7, 1, 1)
+light_energy = 3.0
+spot_range = 10.0
+spot_angle = 35.0
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("2_fsm")
+initial_state = NodePath("Patrol")
+
+[node name="Patrol" type="Node" parent="StateMachine"]
+script = ExtResource("3_patrol")
+
+[node name="Chase" type="Node" parent="StateMachine"]
+script = ExtResource("4_chase")
+
+[node name="Search" type="Node" parent="StateMachine"]
+script = ExtResource("5_search")

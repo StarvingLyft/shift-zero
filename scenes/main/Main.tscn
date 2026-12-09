@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/interactables/EnergyCore.tscn" id="4_core"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/Exit.tscn" id="5_exit"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="6_hud"]
+[ext_resource type="PackedScene" path="res://scenes/enemy/Warden.tscn" id="7_warden"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -14,38 +15,43 @@ ambient_light_source = 2
 ambient_light_color = Color(0.35, 0.42, 0.5, 1)
 ambient_light_energy = 0.6
 
-[node name="Main" type="Node3D" unique_id=167975093]
+[node name="Main" type="Node3D" unique_id=1711491879]
 
-[node name="GameManager" type="Node" parent="." unique_id=1281798086]
+[node name="GameManager" type="Node" parent="." unique_id=105144933]
 script = ExtResource("1_gm")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1977361500]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1081818468]
 environment = SubResource("Environment_main")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1003126662]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1325661435]
 transform = Transform3D(0.819152, -0.469846, 0.32899, 0, 0.573576, 0.819152, -0.573576, -0.67101, 0.469846, 0, 10, 0)
 shadow_enabled = true
 
-[node name="Facility" parent="." unique_id=527271336 instance=ExtResource("2_facility")]
+[node name="Facility" parent="." unique_id=134973345 instance=ExtResource("2_facility")]
 
-[node name="Player" parent="." unique_id=2064813042 instance=ExtResource("3_player")]
+[node name="Player" parent="." unique_id=507617939 instance=ExtResource("3_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, 8)
 
-[node name="Interactables" type="Node3D" parent="." unique_id=347088321]
+[node name="Warden" parent="." unique_id=1009780225 instance=ExtResource("7_warden")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.5)
+patrol_points_parent = NodePath("../Facility/Markers/PatrolPoints")
+player_path = NodePath("../Player")
 
-[node name="EnergyCore1" parent="Interactables" unique_id=2078814025 instance=ExtResource("4_core")]
+[node name="Interactables" type="Node3D" parent="." unique_id=236390802]
+
+[node name="EnergyCore1" parent="Interactables" unique_id=522965316 instance=ExtResource("4_core")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, -9.5)
 
-[node name="EnergyCore2" parent="Interactables" unique_id=960556055 instance=ExtResource("4_core")]
+[node name="EnergyCore2" parent="Interactables" unique_id=483660712 instance=ExtResource("4_core")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0, 8.5)
 
-[node name="EnergyCore3" parent="Interactables" unique_id=140035265 instance=ExtResource("4_core")]
+[node name="EnergyCore3" parent="Interactables" unique_id=1190320066 instance=ExtResource("4_core")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0, -9.5)
 
-[node name="Exit" parent="Interactables" unique_id=2009572858 instance=ExtResource("5_exit")]
+[node name="Exit" parent="Interactables" unique_id=844860062 instance=ExtResource("5_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11.2)
 
-[node name="HUD" parent="." unique_id=1950842962 instance=ExtResource("6_hud")]
+[node name="HUD" parent="." unique_id=522955462 instance=ExtResource("6_hud")]
 
 [connection signal="all_cores_collected" from="GameManager" to="Interactables/Exit" method="unlock"]
 [connection signal="cores_updated" from="GameManager" to="HUD" method="update_cores"]
