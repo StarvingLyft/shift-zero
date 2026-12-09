@@ -40,6 +40,7 @@ func win_game() -> void:
 	if current_state != GameState.PLAYING:
 		return
 	current_state = GameState.WON
+	get_tree().paused = true
 	game_state_changed.emit(current_state)
 	print("[GameManager] State changed: WON")
 
@@ -48,6 +49,7 @@ func lose_game() -> void:
 	if current_state != GameState.PLAYING:
 		return
 	current_state = GameState.LOST
+	get_tree().paused = true
 	game_state_changed.emit(current_state)
 	print("[GameManager] State changed: LOST")
 

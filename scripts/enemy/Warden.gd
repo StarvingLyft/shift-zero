@@ -18,11 +18,14 @@ signal player_captured
 @onready var visuals: Node3D = $Visuals
 @onready var status_light: OmniLight3D = $Visuals/StatusLight
 @onready var vision_light: SpotLight3D = $Visuals/VisionLight
+@onready var capture_area: Area3D = $CaptureArea
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var patrol_points: Array[Vector3] = []
 var player: Node3D = null
 var last_known_player_pos: Vector3 = Vector3.ZERO
+var investigate_pos: Vector3 = Vector3.ZERO
+var _has_captured: bool = false
 
 
 func _ready() -> void:
@@ -31,6 +34,7 @@ func _ready() -> void:
 		var target := get_node_or_null(player_path)
 		if target is Node3D:
 			player = target
+	capture_area.body_entered.connect(_on_capture_area_body_entered)
 	state_machine.state_changed.connect(_on_state_machine_state_changed)
 	await get_tree().physics_frame
 	state_machine.setup(self)
@@ -46,6 +50,20 @@ func _load_patrol_points() -> void:
 	for child in parent_node.get_children():
 		if child is Node3D:
 			patrol_points.append(child.global_position)
+
+
+func on_noise_heard(origin: Vector3, radius: float) -> void:
+	if state_machine.current_state == null:
+		return
+	var current_name := state_machine.current_state.name.to_lower()
+	if current_name == "chase":
+		return
+	if global_position.distance_to(origin) <= radius:
+		investigate_pos = origin
+		if current_name == "investigate":
+			state_machine.current_state.enter({"target": origin})
+		else:
+			state_machine.transition_to("Investigate", {"target": origin})
 
 
 func can_see_player() -> bool:
@@ -127,6 +145,14 @@ func set_status_color(color: Color) -> void:
 		status_light.light_color = color
 	if vision_light != null:
 		vision_light.light_color = color
+
+
+func _on_capture_area_body_entered(body: Node3D) -> void:
+	if _has_captured:
+		return
+	if body == player:
+		_has_captured = true
+		player_captured.emit()
 
 
 func _on_state_machine_state_changed(state_name: String) -> void:

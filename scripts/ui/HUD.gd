@@ -6,6 +6,7 @@ signal restart_requested
 
 @onready var cores_label: Label = $TopLeftPanel/VBoxContainer/CoresLabel
 @onready var objective_label: Label = $TopLeftPanel/VBoxContainer/ObjectiveLabel
+@onready var alert_label: Label = $TopLeftPanel/VBoxContainer/AlertLabel
 @onready var status_message_label: Label = $StatusMessageLabel
 @onready var status_timer: Timer = $StatusTimer
 
@@ -21,6 +22,7 @@ func _ready() -> void:
 	overlay.visible = false
 	status_message_label.visible = false
 	update_cores(0, 3)
+	update_alert_status("Patrol")
 
 	status_timer.timeout.connect(_on_status_timer_timeout)
 	resume_button.pressed.connect(_on_resume_pressed)
@@ -43,6 +45,27 @@ func update_cores(collected: int, required: int) -> void:
 		show_status_message("ALL CORES COLLECTED — EXIT UNLOCKED!", 3.0)
 	else:
 		objective_label.text = "Objective: Collect %d Energy Cores" % required
+
+
+func update_alert_status(state_name: String) -> void:
+	if not is_node_ready():
+		return
+	match state_name.to_lower():
+		"patrol":
+			alert_label.text = "Warden: PATROLLING"
+			alert_label.add_theme_color_override("font_color", Color(0.45, 0.8, 1.0, 1.0))
+		"investigate":
+			alert_label.text = "Warden: INVESTIGATING"
+			alert_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25, 1.0))
+		"search":
+			alert_label.text = "Warden: SEARCHING"
+			alert_label.add_theme_color_override("font_color", Color(1.0, 0.65, 0.2, 1.0))
+		"chase":
+			alert_label.text = "Warden: DETECTED!"
+			alert_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.25, 1.0))
+		_:
+			alert_label.text = "Warden: %s" % state_name.to_upper()
+			alert_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85, 1.0))
 
 
 func on_locked_exit_attempted() -> void:

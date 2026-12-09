@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/NoiseEmitter.gd" id="1_noise"]
+
+[sub_resource type="TorusMesh" id="TorusMesh_ring"]
+inner_radius = 0.92
+outer_radius = 1.0
+rings = 32
+ring_segments = 12
+
+[node name="NoiseEmitter" type="Node3D"]
+script = ExtResource("1_noise")
+
+[node name="RingMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+mesh = SubResource("TorusMesh_ring")

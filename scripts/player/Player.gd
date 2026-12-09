@@ -3,16 +3,21 @@ extends CharacterBody3D
 
 signal noise_emitted(origin: Vector3, radius: float)
 
+const NOISE_EMITTER_SCENE: PackedScene = preload("res://scenes/interactables/NoiseEmitter.tscn")
+
 @export var move_speed: float = 6.5
 @export var acceleration: float = 35.0
 @export var friction: float = 40.0
 @export var rotation_speed: float = 12.0
+@export var noise_radius: float = 12.0
+@export var noise_cooldown: float = 4.0
 
 @onready var visuals: Node3D = $Visuals
 @onready var interaction_area: Area3D = $InteractionArea
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var nearby_interactables: Array[Node] = []
+var _noise_cooldown_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -21,6 +26,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _noise_cooldown_timer > 0.0:
+		_noise_cooldown_timer = maxf(_noise_cooldown_timer - delta, 0.0)
+
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
@@ -47,12 +55,28 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		_try_interact()
+	elif event.is_action_pressed("use_gadget"):
+		_try_emit_noise()
 
 
 func _try_interact() -> void:
 	var closest := _get_closest_interactable()
 	if closest != null and closest.has_method("interact"):
 		closest.interact(self)
+
+
+func _try_emit_noise() -> void:
+	if _noise_cooldown_timer > 0.0:
+		return
+	_noise_cooldown_timer = noise_cooldown
+	var origin := global_position
+	var pulse := NOISE_EMITTER_SCENE.instantiate() as NoiseEmitter
+	if pulse != null:
+		pulse.max_radius = noise_radius
+		get_tree().current_scene.add_child(pulse)
+		pulse.global_position = origin
+	noise_emitted.emit(origin, noise_radius)
+	print("[Player] Noise emitted at %s (radius %.1f)" % [origin, noise_radius])
 
 
 func _get_closest_interactable() -> Node:
