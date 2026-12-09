@@ -1,0 +1,80 @@
+class_name Player
+extends CharacterBody3D
+
+signal noise_emitted(origin: Vector3, radius: float)
+
+@export var move_speed: float = 6.5
+@export var acceleration: float = 35.0
+@export var friction: float = 40.0
+@export var rotation_speed: float = 12.0
+
+@onready var visuals: Node3D = $Visuals
+@onready var interaction_area: Area3D = $InteractionArea
+
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var nearby_interactables: Array[Node] = []
+
+
+func _ready() -> void:
+	interaction_area.area_entered.connect(_on_interaction_area_entered)
+	interaction_area.area_exited.connect(_on_interaction_area_exited)
+
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+
+	var input_dir: Vector2 = Input.get_vector(
+		"move_left",
+		"move_right",
+		"move_forward",
+		"move_backward"
+	)
+	var move_dir := Vector3(input_dir.x, 0.0, input_dir.y).normalized()
+
+	if move_dir != Vector3.ZERO:
+		velocity.x = move_toward(velocity.x, move_dir.x * move_speed, acceleration * delta)
+		velocity.z = move_toward(velocity.z, move_dir.z * move_speed, acceleration * delta)
+		var target_angle := atan2(-move_dir.x, -move_dir.z)
+		visuals.rotation.y = lerp_angle(visuals.rotation.y, target_angle, rotation_speed * delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
+		velocity.z = move_toward(velocity.z, 0.0, friction * delta)
+
+	move_and_slide()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact"):
+		_try_interact()
+
+
+func _try_interact() -> void:
+	var closest := _get_closest_interactable()
+	if closest != null and closest.has_method("interact"):
+		closest.interact(self)
+
+
+func _get_closest_interactable() -> Node:
+	var closest: Node = null
+	var closest_dist_sq := INF
+	for item in nearby_interactables:
+		if not is_instance_valid(item):
+			continue
+		if item is Node3D:
+			var dist_sq := global_position.distance_squared_to(item.global_position)
+			if dist_sq < closest_dist_sq:
+				closest_dist_sq = dist_sq
+				closest = item
+	return closest
+
+
+func _on_interaction_area_entered(area: Area3D) -> void:
+	var target: Node = area.get_parent()
+	if target != null and target.has_method("interact") and not nearby_interactables.has(target):
+		nearby_interactables.append(target)
+
+
+func _on_interaction_area_exited(area: Area3D) -> void:
+	var target: Node = area.get_parent()
+	nearby_interactables.erase(target)

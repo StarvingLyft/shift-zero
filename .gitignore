@@ -1,0 +1,18 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Export builds and credentials (may contain signing secrets)
+/build/
+/builds/
+export.cfg
+export_credentials.cfg
+
+# Temporary / backup files
+*.tmp
+*~
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,86 @@
+class_name HUD
+extends CanvasLayer
+
+signal pause_requested
+signal restart_requested
+
+@onready var cores_label: Label = $TopLeftPanel/VBoxContainer/CoresLabel
+@onready var objective_label: Label = $TopLeftPanel/VBoxContainer/ObjectiveLabel
+@onready var status_message_label: Label = $StatusMessageLabel
+@onready var status_timer: Timer = $StatusTimer
+
+@onready var overlay: ColorRect = $Overlay
+@onready var overlay_title: Label = $Overlay/CenterContainer/VBoxContainer/TitleLabel
+@onready var overlay_subtitle: Label = $Overlay/CenterContainer/VBoxContainer/SubtitleLabel
+@onready var resume_button: Button = $Overlay/CenterContainer/VBoxContainer/ResumeButton
+@onready var restart_button: Button = $Overlay/CenterContainer/VBoxContainer/RestartButton
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	overlay.visible = false
+	status_message_label.visible = false
+	update_cores(0, 3)
+
+	status_timer.timeout.connect(_on_status_timer_timeout)
+	resume_button.pressed.connect(_on_resume_pressed)
+	restart_button.pressed.connect(_on_restart_pressed)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		pause_requested.emit()
+	elif event.is_action_pressed("restart"):
+		restart_requested.emit()
+
+
+func update_cores(collected: int, required: int) -> void:
+	if not is_node_ready():
+		return
+	cores_label.text = "Cores: %d / %d" % [collected, required]
+	if collected >= required:
+		objective_label.text = "Objective: Reach the Exit!"
+		show_status_message("ALL CORES COLLECTED — EXIT UNLOCKED!", 3.0)
+	else:
+		objective_label.text = "Objective: Collect %d Energy Cores" % required
+
+
+func on_locked_exit_attempted() -> void:
+	show_status_message("EXIT LOCKED — Collect all Energy Cores first!", 2.5)
+
+
+func on_game_state_changed(new_state: int) -> void:
+	match new_state:
+		GameManager.GameState.PLAYING:
+			overlay.visible = false
+		GameManager.GameState.PAUSED:
+			_show_overlay("PAUSED", "Press ESC to Resume or R to Restart", true)
+		GameManager.GameState.WON:
+			_show_overlay("CONTAINMENT ESCAPED", "You collected all cores and reached the exit!\nPress R to Play Again", false)
+		GameManager.GameState.LOST:
+			_show_overlay("CAPTURED", "The Warden caught you.\nPress R to Try Again", false)
+
+
+func show_status_message(text: String, duration: float = 2.5) -> void:
+	status_message_label.text = text
+	status_message_label.visible = true
+	status_timer.start(duration)
+
+
+func _show_overlay(title: String, subtitle: String, show_resume: bool) -> void:
+	overlay_title.text = title
+	overlay_subtitle.text = subtitle
+	resume_button.visible = show_resume
+	overlay.visible = true
+
+
+func _on_status_timer_timeout() -> void:
+	status_message_label.visible = false
+
+
+func _on_resume_pressed() -> void:
+	pause_requested.emit()
+
+
+func _on_restart_pressed() -> void:
+	restart_requested.emit()

@@ -1,0 +1,59 @@
+[gd_scene format=3 uid="uid://ch1nr0fs0jtdw"]
+
+[ext_resource type="Script" uid="uid://u5y6olwh66ei" path="res://scripts/core/GameManager.gd" id="1_gm"]
+[ext_resource type="PackedScene" uid="uid://7ehf5s4v4tdu" path="res://scenes/level/Facility.tscn" id="2_facility"]
+[ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/EnergyCore.tscn" id="4_core"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/Exit.tscn" id="5_exit"]
+[ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="6_hud"]
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.0509804, 0.0745098, 0.101961, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.42, 0.5, 1)
+ambient_light_energy = 0.6
+
+[node name="Main" type="Node3D" unique_id=167975093]
+
+[node name="GameManager" type="Node" parent="." unique_id=1281798086]
+script = ExtResource("1_gm")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1977361500]
+environment = SubResource("Environment_main")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1003126662]
+transform = Transform3D(0.819152, -0.469846, 0.32899, 0, 0.573576, 0.819152, -0.573576, -0.67101, 0.469846, 0, 10, 0)
+shadow_enabled = true
+
+[node name="Facility" parent="." unique_id=527271336 instance=ExtResource("2_facility")]
+
+[node name="Player" parent="." unique_id=2064813042 instance=ExtResource("3_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, 8)
+
+[node name="Interactables" type="Node3D" parent="." unique_id=347088321]
+
+[node name="EnergyCore1" parent="Interactables" unique_id=2078814025 instance=ExtResource("4_core")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, -9.5)
+
+[node name="EnergyCore2" parent="Interactables" unique_id=960556055 instance=ExtResource("4_core")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0, 8.5)
+
+[node name="EnergyCore3" parent="Interactables" unique_id=140035265 instance=ExtResource("4_core")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0, -9.5)
+
+[node name="Exit" parent="Interactables" unique_id=2009572858 instance=ExtResource("5_exit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11.2)
+
+[node name="HUD" parent="." unique_id=1950842962 instance=ExtResource("6_hud")]
+
+[connection signal="all_cores_collected" from="GameManager" to="Interactables/Exit" method="unlock"]
+[connection signal="cores_updated" from="GameManager" to="HUD" method="update_cores"]
+[connection signal="game_state_changed" from="GameManager" to="HUD" method="on_game_state_changed"]
+[connection signal="collected" from="Interactables/EnergyCore1" to="GameManager" method="collect_core"]
+[connection signal="collected" from="Interactables/EnergyCore2" to="GameManager" method="collect_core"]
+[connection signal="collected" from="Interactables/EnergyCore3" to="GameManager" method="collect_core"]
+[connection signal="locked_interaction_attempted" from="Interactables/Exit" to="HUD" method="on_locked_exit_attempted"]
+[connection signal="player_exited" from="Interactables/Exit" to="GameManager" method="win_game"]
+[connection signal="pause_requested" from="HUD" to="GameManager" method="toggle_pause"]
+[connection signal="restart_requested" from="HUD" to="GameManager" method="restart_game"]

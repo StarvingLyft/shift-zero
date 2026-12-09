@@ -1,0 +1,424 @@
+CONTAINMENT: SHIFT ZERO GAME DESIGN & IMPLEMENTATION BRIEF Portfolio
+project for Vanara Games Target development time: 3–4 days Engine: Godot
+4 Visual direction: 3D low-poly Priority: Balanced engineering depth and
+gameplay polish
+
+============================================================ 1. PROJECT
+PURPOSE ============================================================
+
+Create a small, complete, polished single-player stealth game that can
+be used as a portfolio project when applying to Vanara Games.
+
+The goal is NOT to build a large game or recreate Vanara’s announced
+game, 2WO. The goal is to demonstrate that the developer can: - Design
+and finish a coherent gameplay experience. - Build understandable,
+modular gameplay systems. - Implement a state-driven enemy AI. - Use
+signals/events to reduce unnecessary coupling. - Handle interactions,
+objectives, game states, and feedback. - Explain technical decisions and
+trade-offs.
+
+Vanara’s student hiring message emphasizes that applicants do not need
+shipped games; one complete project they understand is sufficient.
+Therefore, completion, clarity, and the ability to explain the
+implementation matter more than feature count.
+
+Project positioning: “An independently designed compact stealth game
+exploring perception-driven enemy AI, modular gameplay systems, and
+clear game-state architecture.”
+
+IMPORTANT SCOPE RULE: The 3–4 day deadline is strict. Build a small
+vertical slice, not the full feature-rich concept. A finished, simple
+game is better than an ambitious unfinished one.
+
+============================================================ 2.
+HIGH-LEVEL GAME CONCEPT
+============================================================
+
+Working title: CONTAINMENT: SHIFT ZERO
+
+Genre: Single-player, 3D, top-down or elevated third-person stealth /
+escape game.
+
+Visual style: Stylized low-poly sci-fi research facility. Use simple
+geometry, readable lighting, a restrained colour palette, and a small
+number of props. Prioritize visual clarity over asset complexity.
+
+Premise: The player is a small scavenger creature trapped inside an
+automated research facility. The player must collect energy cores and
+reach the exit while avoiding a security Warden.
+
+Core hook: The Warden reacts to what it sees and hears. It patrols,
+investigates suspicious stimuli, chases the player when it detects them,
+and searches the last known location after losing sight.
+
+Target playtime: Approximately 3–5 minutes for one complete run.
+
+Core gameplay loop: 1. Explore a compact facility. 2. Collect three
+energy cores. 3. Avoid or distract the Warden. 4. Unlock or activate the
+exit. 5. Reach the exit to win; get caught to lose.
+
+Keep the loop immediately understandable. The player should know what to
+collect, where to go, and when they have been detected.
+
+============================================================ 3. STRICT
+MVP SCOPE ============================================================
+
+Required features: - One small, handcrafted level. - One controllable
+player character. - Basic movement and camera. - One Warden enemy with a
+functional finite state machine. - A patrol route with a few
+waypoints. - Detection through line of sight and/or a simple proximity
+check. - At least one audible distraction mechanic. - Three collectible
+energy cores. - An exit that becomes usable after all cores are
+collected. - Win and lose conditions. - A simple HUD showing collected
+cores and objective status. - A restart option. - Basic audio and visual
+feedback. - A playable exported build.
+
+Recommended minimum AI states: - PATROL: follows a short waypoint
+route. - INVESTIGATE: moves toward the location of a noise or suspicious
+stimulus. - CHASE: pursues the player while the player is detected. -
+SEARCH: checks the last known player position after losing sight. -
+RETURN: goes back to patrol after the search ends.
+
+If time is tight, combine SEARCH and RETURN or remove RETURN as a
+separate state. Ensure the AI is stable and understandable before adding
+complexity.
+
+One gadget is enough for the MVP: - Noise emitter: the player activates
+it to create a noise event at a chosen or nearby location. The Warden
+investigates the noise if it is within hearing range.
+
+Optional second gadget only if the core game is already complete: - EMP
+pulse: briefly disables the Warden or a security device.
+
+Do NOT attempt these within the required scope: - Online multiplayer. -
+Large or infinite procedural maps. - Multiple enemy types. - Complex
+inventory. - Advanced adaptive AI or machine learning. - Multiple
+levels. - Elaborate cutscenes. - Sophisticated animation systems. -
+Large quantities of custom art.
+
+============================================================ 4. GAMEPLAY
+AND CONTROLS
+============================================================
+
+Suggested controls: - WASD: move. - Mouse: aim / point / interact,
+depending on camera design. - E: interact with cores and exit. - Space
+or Q: activate noise emitter. - Esc: pause.
+
+Use whichever camera/control arrangement is fastest and most reliable in
+Godot. A fixed or elevated camera is recommended to reduce
+camera-control complexity.
+
+Player behaviour: - Move around the facility. - Collect energy cores by
+entering an interaction radius or pressing the interact key. - Activate
+the noise emitter to distract the Warden. - Avoid the Warden’s
+vision/detection area. - Win by reaching the exit after collecting all
+required cores.
+
+Enemy behaviour: - Follow waypoints while patrolling. - Investigate the
+position of a noise event. - Chase the player when detected. - If the
+player escapes line of sight, search around the last known position for
+a short duration. - Return to patrol when the search timer expires.
+
+Detection should be readable: - Use a simple visual indicator, alert
+icon, colour change, sound cue, or HUD message. - Avoid unfair instant
+detection from across the level. - Give the player a short opportunity
+to react when suspicion begins, if feasible.
+
+============================================================ 5.
+TECHNICAL ARCHITECTURE
+============================================================
+
+Use a modest, understandable architecture. Avoid overengineering. Every
+component should have a clear responsibility.
+
+Suggested scene / script organisation:
+
+res:// scenes/ main/ Main.tscn player/ Player.tscn enemy/ Warden.tscn
+level/ Facility.tscn interactables/ EnergyCore.tscn Exit.tscn
+NoiseEmitter.tscn ui/ HUD.tscn WinScreen.tscn LoseScreen.tscn
+
+scripts/ core/ GameManager.gd GameEvents.gd (optional; signals may live
+elsewhere) player/ Player.gd PlayerStateMachine.gd (only if useful)
+enemy/ Warden.gd WardenStateMachine.gd states/ PatrolState.gd
+InvestigateState.gd ChaseState.gd SearchState.gd interactables/
+EnergyCore.gd Exit.gd NoiseEmitter.gd ui/ HUD.gd
+
+assets/ models/ materials/ audio/ docs/ Architecture.txt KnownIssues.txt
+
+This is a suggested structure, not a rigid requirement. Prefer fewer
+clear scripts over empty abstraction layers.
+
+A. GAME MANAGER
+
+Responsibilities: - Track the overall game state. - Track collected core
+count. - Decide when the player wins or loses. - Handle restarting the
+level. - Notify the HUD when objective progress changes.
+
+Suggested game states: - PLAYING - PAUSED - WON - LOST
+
+Do not put player movement, enemy navigation, or collectible behaviour
+inside GameManager.
+
+B. PLAYER CONTROLLER
+
+Responsibilities: - Read movement input. - Move the character. - Handle
+interaction input. - Request gadget activation. - Emit gameplay signals
+when appropriate.
+
+Keep player movement separate from objective tracking and enemy AI.
+
+C. WARDEN AI STATE MACHINE
+
+Use a finite state machine (FSM) because the enemy has a small, clear
+set of mutually exclusive behaviours.
+
+Each state should have a defined responsibility and clear
+entry/update/exit behaviour where appropriate.
+
+State transition examples: - PATROL -> INVESTIGATE when a noise is
+heard. - PATROL -> CHASE when the player is detected. - INVESTIGATE ->
+CHASE when the player is detected. - INVESTIGATE -> PATROL or SEARCH
+when the stimulus investigation ends. - CHASE -> SEARCH when the player
+is no longer visible. - SEARCH -> PATROL when the search timer
+expires. - SEARCH -> CHASE when the player is detected again.
+
+Prevent rapid state switching. Use sensible detection thresholds,
+timers, and transition conditions.
+
+Use Godot’s navigation features only if they are straightforward to set
+up. For a very small level, simple waypoint movement may be sufficient.
+Do not lose a day debugging complex navigation.
+
+D. SIGNAL-DRIVEN COMMUNICATION
+
+Use Godot signals for communication between systems where this reduces
+direct dependencies.
+
+Possible signals: - noise_emitted(position) -
+core_collected(total_collected) - player_detected - player_captured -
+game_won - game_lost
+
+Example event flow: Player activates NoiseEmitter -> NoiseEmitter emits
+noise_emitted(position) -> Warden receives the signal -> Warden checks
+whether the noise is within hearing range -> Warden transitions to
+INVESTIGATE
+
+The NoiseEmitter should not need to know how the Warden implements
+investigation. Avoid building a complicated global event bus unless it
+genuinely simplifies the project.
+
+E. INTERACTABLES
+
+EnergyCore: - Detect player interaction or overlap. - Mark itself
+collected. - Notify GameManager. - Remove or visually deactivate itself.
+
+Exit: - Remain locked until all required cores are collected. - Provide
+clear feedback when locked. - Trigger the win state when the player
+interacts while unlocked.
+
+NoiseEmitter: - Have a cooldown. - Emit a noise at a defined position. -
+Provide audio/visual feedback. - Notify the Warden through a signal or a
+small noise-event system.
+
+============================================================ 6. LEVEL
+DESIGN ============================================================
+
+Build one compact, handcrafted facility rather than implementing
+procedural generation in the MVP.
+
+Suggested layout: - Player spawn room. - A few connecting corridors. -
+Two or three side rooms containing energy cores. - A patrol route for
+the Warden. - One exit room. - A few obstacles that break line of sight.
+
+The layout should create meaningful choices: - A shorter route that is
+riskier. - A longer route with more cover. - Places where the player can
+use a distraction. - A route that the Warden can patrol.
+
+Keep the level small enough that the player can understand it quickly.
+
+OPTIONAL STRETCH GOAL: If the complete game is already playable, create
+two or three layout variations by rearranging a few prebuilt room
+sections or obstacle placements. Do not build a full
+procedural-generation system under this deadline.
+
+============================================================ 7. VISUAL
+AND AUDIO DIRECTION
+============================================================
+
+Art direction: - Low-poly sci-fi facility. - Simple geometric walls,
+doors, consoles, crates, and lights. - Clear contrast between safe
+areas, objectives, and danger. - Use lighting and colour to communicate
+state.
+
+Suggested palette: - Dark blue / grey environment. - Cyan or green
+energy cores. - Red or orange warning lights when the Warden is
+alerted. - A distinct colour for the exit.
+
+Minimum polish: - Responsive player movement. - Readable camera
+framing. - Basic idle/movement animation or simple visual feedback. -
+Collectible pickup effect or sound. - Detection warning. - Noise-emitter
+effect. - Clear win/lose screen. - Pause and restart controls.
+
+Use free or placeholder assets if needed, but keep their style
+reasonably consistent. Do not spend most of the deadline searching for
+assets.
+
+============================================================ 8. 3–4 DAY
+DEVELOPMENT PLAN
+============================================================
+
+DAY 1 — PLAYABLE FOUNDATION
+
+Goals: - Create the Godot project and main scene. - Build a small
+greybox facility using primitive geometry. - Implement player movement
+and camera. - Add collision and basic interaction. - Add three energy
+cores and an exit placeholder. - Confirm the player can complete the
+basic objective without an enemy.
+
+End-of-day deliverable: A player can move around one small level,
+collect all three cores, and reach the exit. Visuals can still be
+placeholders.
+
+DAY 2 — WARDEN AI AND CORE GAMEPLAY
+
+Goals: - Add the Warden. - Implement patrol movement. - Implement the
+FSM: PATROL, INVESTIGATE, CHASE, SEARCH. - Add basic player detection. -
+Add last-known-position behaviour. - Add the noise-emitter
+distraction. - Add capture / lose condition.
+
+End-of-day deliverable: A complete gameplay loop exists. The Warden can
+patrol, investigate noise, detect and chase the player, and lose the
+player.
+
+DAY 3 — GAME FLOW, UI, AND POLISH
+
+Goals: - Implement GameManager and game states. - Connect collectible
+progress to the HUD. - Add locked/unlocked exit feedback. - Add win,
+lose, pause, and restart screens. - Improve lighting, materials, sound,
+and visual feedback. - Fix obvious gameplay bugs.
+
+End-of-day deliverable: A complete, playable game with a beginning,
+objective, challenge, and ending.
+
+DAY 4 — TESTING AND PORTFOLIO PRESENTATION (IF AVAILABLE)
+
+Goals: - Test the full game repeatedly. - Fix critical bugs and
+confusing interactions. - Improve enemy behaviour and difficulty. -
+Ensure restart works reliably. - Export a Windows build. - Capture a
+60–90 second gameplay video. - Write a concise README and architecture
+explanation. - Record known limitations and future improvements.
+
+End-of-day deliverable: A stable build that another person can download,
+play, and understand, accompanied by a clear repository and short demo.
+
+If only three days are available, combine Day 4’s essential testing and
+export tasks into Day 3. Cut optional visuals and features before
+cutting testing.
+
+============================================================ 9.
+DEFINITION OF DONE
+============================================================
+
+The project is complete when all of the following are true:
+
+[ ] The game launches without errors. [ ] The player can move reliably.
+[ ] The level is navigable and understandable. [ ] All three cores can
+be collected. [ ] The exit remains locked until the objective is
+complete. [ ] The Warden patrols. [ ] The Warden reacts to noise. [ ]
+The Warden can detect and chase the player. [ ] The Warden searches
+after losing the player. [ ] The player can win. [ ] The player can
+lose. [ ] Restart works from both win and lose states. [ ] The HUD
+communicates objective progress. [ ] The game provides basic
+audio/visual feedback. [ ] A Windows build has been exported and tested.
+[ ] The repository contains a useful README.
+
+Do not add stretch goals until these criteria are satisfied.
+
+============================================================ 10.
+PORTFOLIO PRESENTATION
+============================================================
+
+The project should be presented as an engineering-focused game prototype
+that is nevertheless complete and enjoyable.
+
+GitHub README should include: - One-sentence game pitch. - Gameplay GIF
+or screenshots. - Controls. - How to run the game. - Main features. -
+Architecture overview. - AI state-machine diagram. - A few important
+technical decisions. - Known limitations. - Future improvements.
+
+Short gameplay video (60–90 seconds): 1. Show the facility and
+objective. 2. Demonstrate player movement and collecting a core. 3. Show
+the Warden patrolling. 4. Trigger a noise distraction and show
+investigation. 5. Show detection and chase. 6. Escape or get caught. 7.
+Show the win/lose screen and restart.
+
+Technical discussion topics to prepare: - Why use an FSM for this
+enemy? - How are state transitions represented? - How does the Warden
+detect the player? - How does it investigate a noise? - How is the last
+known player position stored? - How do signals reduce coupling? - Which
+system owns objective progress? - How would the architecture scale to
+more gadgets or enemies? - What would be the first performance or
+maintainability improvements?
+
+Be honest about what is implemented and what is planned. Do not claim
+procedural generation, advanced adaptive AI, or complex systems unless
+they genuinely exist in the submitted build.
+
+============================================================ 11.
+GUIDANCE FOR THE AI ASSISTANT HELPING BUILD THIS GAME
+============================================================
+
+Act as a senior gameplay programmer, technical designer, and patient
+mentor helping implement this project in Godot 4.
+
+Working style: - Treat the 3–4 day deadline as a hard constraint. -
+Prioritize a working, complete game over architectural perfection. -
+Break work into small, testable steps. - Before proposing a system,
+explain why it is needed and what problem it solves. - Prefer simple,
+maintainable Godot-native solutions. - Avoid overengineering,
+unnecessary design patterns, and premature abstraction. - Do not
+introduce features outside the MVP unless explicitly asked. - Keep a
+running list of completed tasks, current files, known bugs, and next
+steps. - Do not assume a feature works until it has been tested in the
+editor.
+
+When providing code: - Target Godot 4 and use valid GDScript. - Use tabs
+for indentation, consistent with GDScript conventions. - State the exact
+file path for every script. - Explain required nodes, scene hierarchy,
+signals, and Inspector settings. - Provide complete scripts when
+replacing a file, not disconnected fragments. - Avoid changing unrelated
+files. - Explain how to test each implementation step. - If an error
+occurs, diagnose the existing implementation before suggesting a
+rewrite. - Keep names and APIs consistent with previously created
+files. - Prefer typed GDScript where it improves clarity, but do not add
+typing that makes beginner iteration unnecessarily difficult.
+
+Architecture expectations: - Use a clear FSM for the Warden. - Keep
+player control, enemy AI, objective management, interactables, and UI
+responsibilities separate. - Use signals where they meaningfully reduce
+coupling. - Keep the GameManager small and focused on game flow. - Avoid
+a global singleton/event bus unless there is a clear reason. - Do not
+create interfaces or abstract base classes for only one implementation
+unless they provide a concrete benefit.
+
+At the beginning: 1. Review this design brief. 2. Propose the smallest
+viable Godot scene tree and script structure. 3. Identify technical
+risks that could threaten the 3–4 day schedule. 4. Give a Day 1 task
+list in dependency order. 5. Start with the first task and wait for
+confirmation/testing results before moving on.
+
+At every milestone, check the Definition of Done and protect the
+deadline by cutting optional features when necessary.
+
+============================================================ 12. FINAL
+PRINCIPLE ============================================================
+
+The objective is not to prove that the developer can build the biggest
+game or use the most sophisticated architecture.
+
+The objective is to prove that the developer can: - Understand a game
+concept. - Design a manageable system. - Implement it cleanly. - Make it
+playable and polished. - Test and finish it. - Explain the decisions
+behind it.
+
+A small, stable, well-explained game is the successful outcome.
