@@ -9,6 +9,7 @@ signal restart_requested
 @onready var alert_label: Label = $TopLeftPanel/VBoxContainer/AlertLabel
 @onready var status_message_label: Label = $StatusMessageLabel
 @onready var status_timer: Timer = $StatusTimer
+@onready var seed_label: Label = $SeedLabel
 
 @onready var overlay: ColorRect = $Overlay
 @onready var overlay_title: Label = $Overlay/CenterContainer/VBoxContainer/TitleLabel
@@ -66,6 +67,13 @@ func update_alert_status(state_name: String) -> void:
 		_:
 			alert_label.text = "Warden: %s" % state_name.to_upper()
 			alert_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85, 1.0))
+
+
+func set_seed_display(seed_value: int) -> void:
+	if not is_node_ready():
+		return
+	if seed_label != null:
+		seed_label.text = "SEED: %d" % seed_value
 
 
 func on_locked_exit_attempted() -> void:

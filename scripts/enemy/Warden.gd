@@ -26,9 +26,16 @@ var player: Node3D = null
 var last_known_player_pos: Vector3 = Vector3.ZERO
 var investigate_pos: Vector3 = Vector3.ZERO
 var _has_captured: bool = false
+var patrol_adjacency: Dictionary = {} # Vector2i -> Array[Vector2i]
+var patrol_tile_size: float = 6.0
+var current_patrol_cell: Vector2i = Vector2i(-1, -1)
+var previous_patrol_cell: Vector2i = Vector2i(-1, -1)
+var cell_visit_counts: Dictionary = {} # Vector2i -> int
+var patrol_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	patrol_rng.randomize()
 	_load_patrol_points()
 	if not player_path.is_empty():
 		var target := get_node_or_null(player_path)
@@ -41,15 +48,80 @@ func _ready() -> void:
 
 
 func _load_patrol_points() -> void:
-	patrol_points.clear()
 	if patrol_points_parent.is_empty():
 		return
+	patrol_points.clear()
 	var parent_node := get_node_or_null(patrol_points_parent)
 	if parent_node == null:
 		return
 	for child in parent_node.get_children():
 		if child is Node3D:
 			patrol_points.append(child.global_position)
+
+
+func set_patrol_grid(adjacency: Dictionary, tile_size: float) -> void:
+	patrol_adjacency = adjacency
+	patrol_tile_size = tile_size
+	cell_visit_counts.clear()
+	current_patrol_cell = Vector2i(-1, -1)
+	previous_patrol_cell = Vector2i(-1, -1)
+
+
+func has_patrol_grid() -> bool:
+	return not patrol_adjacency.is_empty()
+
+
+func world_to_grid_cell(world_pos: Vector3) -> Vector2i:
+	return Vector2i(roundi(world_pos.x / patrol_tile_size), roundi(world_pos.z / patrol_tile_size))
+
+
+func grid_cell_to_world(cell: Vector2i) -> Vector3:
+	return Vector3(float(cell.x) * patrol_tile_size, 0.0, float(cell.y) * patrol_tile_size)
+
+
+func pick_next_patrol_target() -> Vector3:
+	var here: Vector2i = world_to_grid_cell(global_position)
+	if not patrol_adjacency.has(here):
+		var best_key := Vector2i(-1, -1)
+		var best_dist: int = 2147483647
+		for key in patrol_adjacency.keys():
+			var candidate_key: Vector2i = key
+			var d: int = absi(candidate_key.x - here.x) + absi(candidate_key.y - here.y)
+			if d < best_dist:
+				best_dist = d
+				best_key = candidate_key
+		if best_key == Vector2i(-1, -1):
+			return global_position
+		here = best_key
+
+	cell_visit_counts[here] = int(cell_visit_counts.get(here, 0)) + 1
+	var neighbors: Array = patrol_adjacency[here]
+	if neighbors.is_empty():
+		return grid_cell_to_world(here)
+
+	var candidates: Array = []
+	for n in neighbors:
+		if n != previous_patrol_cell:
+			candidates.append(n)
+	if candidates.is_empty():
+		candidates = neighbors.duplicate()
+
+	var chosen: Vector2i
+	if patrol_rng.randf() < 0.20 or candidates.size() == 1:
+		chosen = candidates[patrol_rng.randi_range(0, candidates.size() - 1)]
+	else:
+		var min_visits: int = 2147483647
+		for c in candidates:
+			min_visits = mini(min_visits, int(cell_visit_counts.get(c, 0)))
+		var best_candidates: Array = []
+		for c in candidates:
+			if int(cell_visit_counts.get(c, 0)) == min_visits:
+				best_candidates.append(c)
+		chosen = best_candidates[patrol_rng.randi_range(0, best_candidates.size() - 1)]
+
+	previous_patrol_cell = here
+	current_patrol_cell = chosen
+	return grid_cell_to_world(chosen)
 
 
 func on_noise_heard(origin: Vector3, radius: float) -> void:

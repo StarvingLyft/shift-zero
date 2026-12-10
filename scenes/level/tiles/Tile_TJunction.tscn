@@ -1,0 +1,110 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Material" path="res://scenes/level/tiles/materials/Mat_TileFloor.tres" id="1_floor"]
+[ext_resource type="Material" path="res://scenes/level/tiles/materials/Mat_TileWall.tres" id="2_wall"]
+[ext_resource type="Material" path="res://scenes/level/tiles/materials/Mat_TilePillar.tres" id="3_pillar"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(6, 0.2, 6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(6, 0.2, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_ns"]
+size = Vector3(6, 3, 0.25)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_ns"]
+size = Vector3(6, 3, 0.25)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar"]
+size = Vector3(0.25, 3, 0.25)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pillar"]
+size = Vector3(0.25, 3, 0.25)
+
+[node name="Tile_TJunction" type="Node3D"]
+
+[node name="Geometry" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Floor"]
+mesh = SubResource("BoxMesh_floor")
+surface_material_override/0 = ExtResource("1_floor")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Floor"]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="Walls" type="Node3D" parent="Geometry"]
+
+[node name="Wall_South" type="StaticBody3D" parent="Geometry/Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 2.875)
+collision_layer = 1
+collision_mask = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Walls/Wall_South"]
+mesh = SubResource("BoxMesh_wall_ns")
+surface_material_override/0 = ExtResource("2_wall")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Walls/Wall_South"]
+shape = SubResource("BoxShape3D_wall_ns")
+
+[node name="Pillars" type="Node3D" parent="Geometry"]
+
+[node name="Pillar_NW" type="StaticBody3D" parent="Geometry/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.875, 1.5, -2.875)
+collision_layer = 1
+collision_mask = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Pillars/Pillar_NW"]
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = ExtResource("3_pillar")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Pillars/Pillar_NW"]
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="Pillar_NE" type="StaticBody3D" parent="Geometry/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.875, 1.5, -2.875)
+collision_layer = 1
+collision_mask = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Pillars/Pillar_NE"]
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = ExtResource("3_pillar")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Pillars/Pillar_NE"]
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="Pillar_SW" type="StaticBody3D" parent="Geometry/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.875, 1.5, 2.875)
+collision_layer = 1
+collision_mask = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Pillars/Pillar_SW"]
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = ExtResource("3_pillar")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Pillars/Pillar_SW"]
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="Pillar_SE" type="StaticBody3D" parent="Geometry/Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.875, 1.5, 2.875)
+collision_layer = 1
+collision_mask = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Geometry/Pillars/Pillar_SE"]
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = ExtResource("3_pillar")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/Pillars/Pillar_SE"]
+shape = SubResource("BoxShape3D_pillar")
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="CenterPoint" type="Marker3D" parent="Markers"]
+
+[node name="HazardSlot" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 2.75)
