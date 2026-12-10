@@ -27,7 +27,7 @@ func physics_update(delta: float) -> void:
 		return
 
 	if not _reached_target:
-		warden.move_along_nav(delta, warden.patrol_speed)
+		warden.move_along_nav(delta, warden.investigate_speed)
 		if warden.is_navigation_finished():
 			_reached_target = true
 			_base_yaw = warden.visuals.rotation.y

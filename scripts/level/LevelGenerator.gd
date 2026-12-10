@@ -19,6 +19,9 @@ const DIR_W: int = 8 # (-1, 0)
 @export var level_seed: int = 0 # 0 = pick a random non-zero seed at runtime
 @export_range(0.0, 0.5, 0.05) var loop_chance: float = 0.25
 @export var required_cores: int = 3
+@export var warden_count: int = 2
+@export var camera_count: int = 3
+@export var laser_gate_count: int = 2
 @export var tile_dead_end: PackedScene = preload("res://scenes/level/tiles/Tile_DeadEnd.tscn")
 @export var tile_straight: PackedScene = preload("res://scenes/level/tiles/Tile_Straight.tscn")
 @export var tile_corner: PackedScene = preload("res://scenes/level/tiles/Tile_Corner.tscn")
@@ -120,14 +123,22 @@ func generate_layout(seed_override: int = -1) -> Dictionary:
 	var dist_from_player := _compute_bfs_distances(grid, player_cell)
 	var exit_cell := _pick_exit_cell(grid, dist_from_player, rng)
 	var core_cells := _pick_core_cells(grid, player_cell, exit_cell, dist_from_player, rng)
-	var route_cells := _pick_warden_route(grid, player_cell, exit_cell, dist_from_player, rng)
+	var routes_cells := _pick_warden_routes(grid, player_cell, exit_cell, dist_from_player, rng)
+	var camera_cells := _pick_camera_cells(grid, player_cell, exit_cell, core_cells, rng)
+	var laser_gate_cells := _pick_laser_gate_cells(grid, player_cell, exit_cell, core_cells, camera_cells, rng)
 
 	var core_spawns: Array[Vector3] = []
 	for cell in core_cells:
 		core_spawns.append(grid_to_world(cell))
-	var route_world: Array[Vector3] = []
-	for cell in route_cells:
-		route_world.append(grid_to_world(cell))
+	var warden_spawns: Array[Vector3] = []
+	var warden_patrol_routes: Array = []
+	for route_cells in routes_cells:
+		var route_world: Array[Vector3] = []
+		for cell in route_cells:
+			route_world.append(grid_to_world(cell))
+		if not route_world.is_empty():
+			warden_spawns.append(route_world[0])
+			warden_patrol_routes.append(route_world)
 
 	last_layout = {
 		"seed": active_seed,
@@ -138,10 +149,12 @@ func generate_layout(seed_override: int = -1) -> Dictionary:
 		"exit_spawn": grid_to_world(exit_cell),
 		"exit_rotation_y": _exit_rotation_for_cell(grid, exit_cell),
 		"core_spawns": core_spawns,
-		"warden_spawns": [route_world[0]] if not route_world.is_empty() else [],
-		"warden_patrol_routes": [route_world],
+		"warden_spawns": warden_spawns,
+		"warden_patrol_routes": warden_patrol_routes,
 		"adjacency": adjacency,
 		"tile_size": TILE_SIZE,
+		"camera_cells": camera_cells,
+		"laser_gate_cells": laser_gate_cells,
 	}
 	return last_layout
 
@@ -359,7 +372,125 @@ func _pick_core_cells(grid: Array, player_cell: Vector2i, exit_cell: Vector2i, d
 	return selected
 
 
-func _pick_warden_route(grid: Array, player_cell: Vector2i, exit_cell: Vector2i, dist_from_player: Dictionary, rng: RandomNumberGenerator) -> Array[Vector2i]:
+func _pick_laser_gate_cells(grid: Array, player_cell: Vector2i, exit_cell: Vector2i, core_cells: Array, camera_cells: Array, rng: RandomNumberGenerator) -> Array[Vector2i]:
+	var selected: Array[Vector2i] = []
+	if laser_gate_count <= 0:
+		return selected
+	var size := _grid_size(grid)
+	var excluded: Dictionary = {player_cell: true, exit_cell: true}
+	for core_cell in core_cells:
+		excluded[core_cell] = true
+	for camera_cell in camera_cells:
+		excluded[camera_cell] = true
+	for off in _neighbor_offsets():
+		var adjacent: Vector2i = player_cell + off
+		if adjacent.x >= 0 and adjacent.y >= 0 and adjacent.x < size.x and adjacent.y < size.y:
+			excluded[adjacent] = true
+
+	var pool: Array[Vector2i] = []
+	for x in size.x:
+		for z in size.y:
+			var cell := Vector2i(x, z)
+			if excluded.has(cell):
+				continue
+			var mask: int = int(grid[x][z])
+			if mask == 5 or mask == 10:
+				pool.append(cell)
+	_shuffle_array(pool, rng)
+
+	var selected_maps: Array[Dictionary] = []
+	for cand in pool:
+		if selected.size() >= laser_gate_count:
+			break
+		var spacing: int = 999
+		for map in selected_maps:
+			spacing = mini(spacing, int((map as Dictionary).get(cand, 999)))
+		if spacing >= 2:
+			selected.append(cand)
+			selected_maps.append(_compute_bfs_distances(grid, cand))
+	for cand in pool:
+		if selected.size() >= laser_gate_count:
+			break
+		if not selected.has(cand):
+			selected.append(cand)
+	return selected
+
+
+func _pick_camera_cells(grid: Array, player_cell: Vector2i, exit_cell: Vector2i, core_cells: Array, rng: RandomNumberGenerator) -> Array[Vector2i]:
+	var selected: Array[Vector2i] = []
+	if camera_count <= 0:
+		return selected
+	var size := _grid_size(grid)
+	var excluded: Dictionary = {player_cell: true, exit_cell: true}
+	for core_cell in core_cells:
+		excluded[core_cell] = true
+	for off in _neighbor_offsets():
+		var adjacent: Vector2i = player_cell + off
+		if adjacent.x >= 0 and adjacent.y >= 0 and adjacent.x < size.x and adjacent.y < size.y:
+			excluded[adjacent] = true
+
+	var pool: Array[Vector2i] = []
+	for x in size.x:
+		for z in size.y:
+			var cell := Vector2i(x, z)
+			if excluded.has(cell):
+				continue
+			var mask: int = int(grid[x][z])
+			var pop: int = _popcount(mask)
+			var is_corner: bool = pop == 2 and mask != 5 and mask != 10
+			if is_corner or pop == 3:
+				pool.append(cell)
+	if pool.is_empty():
+		return selected
+
+	_shuffle_array(pool, rng)
+	var shuffle_index: Dictionary = {}
+	for i in pool.size():
+		shuffle_index[pool[i]] = i
+
+	var objective_maps: Array[Dictionary] = [_compute_bfs_distances(grid, exit_cell)]
+	for core_cell in core_cells:
+		objective_maps.append(_compute_bfs_distances(grid, core_cell))
+
+	var selected_maps: Array[Dictionary] = []
+	while selected.size() < camera_count and not pool.is_empty():
+		var best := Vector2i(-999, -999)
+		var best_spacing_ok := false
+		var best_closeness: int = 2147483647
+		var best_shuffle: int = 2147483647
+		for cand in pool:
+			var spacing: int = 999
+			for map in selected_maps:
+				spacing = mini(spacing, int((map as Dictionary).get(cand, 999)))
+			var spacing_ok: bool = spacing >= 2
+			var closeness: int = 999
+			for map in objective_maps:
+				closeness = mini(closeness, int((map as Dictionary).get(cand, 999)))
+			var idx: int = int(shuffle_index[cand])
+			var better := false
+			if best == Vector2i(-999, -999):
+				better = true
+			elif spacing_ok != best_spacing_ok:
+				better = spacing_ok
+			elif closeness != best_closeness:
+				better = closeness < best_closeness
+			elif idx < best_shuffle:
+				better = true
+			if better:
+				best = cand
+				best_spacing_ok = spacing_ok
+				best_closeness = closeness
+				best_shuffle = idx
+		selected.append(best)
+		pool.erase(best)
+		selected_maps.append(_compute_bfs_distances(grid, best))
+	return selected
+
+
+func _pick_warden_routes(grid: Array, player_cell: Vector2i, exit_cell: Vector2i, dist_from_player: Dictionary, rng: RandomNumberGenerator) -> Array:
+	var routes: Array = []
+	if warden_count <= 0:
+		return routes
 	var size := _grid_size(grid)
 	var candidates: Array[Vector2i] = []
 	for x in size.x:
@@ -382,27 +513,67 @@ func _pick_warden_route(grid: Array, player_cell: Vector2i, exit_cell: Vector2i,
 				if cell != player_cell and cell != exit_cell:
 					candidates.append(cell)
 	if candidates.is_empty():
-		return [player_cell]
+		return routes
 
+	var center := Vector2(float(size.x - 1) * 0.5, float(size.y - 1) * 0.5)
 	var preferred: Array[Vector2i] = []
 	for cell in candidates:
 		if _popcount(int(grid[cell.x][cell.y])) >= 3:
 			preferred.append(cell)
-	if preferred.is_empty():
-		preferred = candidates
+	var ordered: Array[Vector2i] = []
+	ordered.append_array(candidates)
+	ordered.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var a_preferred: bool = _popcount(int(grid[a.x][a.y])) >= 3
+		var b_preferred: bool = _popcount(int(grid[b.x][b.y])) >= 3
+		if a_preferred != b_preferred:
+			return a_preferred
+		var da: int = int(abs(float(a.x) - center.x) + abs(float(a.y) - center.y))
+		var db: int = int(abs(float(b.x) - center.x) + abs(float(b.y) - center.y))
+		if da != db:
+			return da < db
+		if a.x != b.x:
+			return a.x < b.x
+		return a.y < b.y
+	)
 
-	var center := Vector2(float(size.x - 1) * 0.5, float(size.y - 1) * 0.5)
+	var first_source: Array[Vector2i] = preferred if not preferred.is_empty() else ordered
 	var min_center_dist: int = 2147483647
-	for cell in preferred:
+	for cell in first_source:
 		var d: int = int(abs(float(cell.x) - center.x) + abs(float(cell.y) - center.y))
 		min_center_dist = mini(min_center_dist, d)
 	var start_pool: Array[Vector2i] = []
-	for cell in preferred:
+	for cell in first_source:
 		var d2: int = int(abs(float(cell.x) - center.x) + abs(float(cell.y) - center.y))
 		if d2 == min_center_dist:
 			start_pool.append(cell)
 	_shuffle_array(start_pool, rng)
-	var start: Vector2i = start_pool[0]
+
+	var spawns: Array[Vector2i] = [start_pool[0]]
+	var bfs_maps: Array[Dictionary] = [_compute_bfs_distances(grid, spawns[0])]
+	while spawns.size() < warden_count:
+		var best := Vector2i(-999, -999)
+		var best_score: int = -1
+		for cand in ordered:
+			if spawns.has(cand):
+				continue
+			var score: int = 999
+			for map in bfs_maps:
+				score = mini(score, int((map as Dictionary).get(cand, 999)))
+			if score > best_score:
+				best_score = score
+				best = cand
+		if best == Vector2i(-999, -999):
+			break
+		spawns.append(best)
+		bfs_maps.append(_compute_bfs_distances(grid, best))
+
+	for spawn in spawns:
+		routes.append(_build_warden_route(grid, spawn, player_cell, rng))
+	return routes
+
+
+func _build_warden_route(grid: Array, start: Vector2i, player_cell: Vector2i, rng: RandomNumberGenerator) -> Array[Vector2i]:
+	var size := _grid_size(grid)
 
 	var desired_len: int = rng.randi_range(4, 6)
 	var route: Array[Vector2i] = [start]

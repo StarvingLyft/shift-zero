@@ -1,8 +1,7 @@
 class_name HUD
 extends CanvasLayer
 
-signal pause_requested
-signal restart_requested
+var game_manager: GameManager = null
 
 @onready var cores_label: Label = $TopLeftPanel/VBoxContainer/CoresLabel
 @onready var objective_label: Label = $TopLeftPanel/VBoxContainer/ObjectiveLabel
@@ -30,11 +29,27 @@ func _ready() -> void:
 	restart_button.pressed.connect(_on_restart_pressed)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
 	if event.is_action_pressed("pause"):
-		pause_requested.emit()
+		get_viewport().set_input_as_handled()
+		_request_pause()
 	elif event.is_action_pressed("restart"):
-		restart_requested.emit()
+		get_viewport().set_input_as_handled()
+		_request_restart()
+
+
+func _request_pause() -> void:
+	if game_manager == null:
+		return
+	if game_manager.current_state == GameManager.GameState.PLAYING or game_manager.current_state == GameManager.GameState.PAUSED:
+		game_manager.toggle_pause()
+
+
+func _request_restart() -> void:
+	if game_manager != null:
+		game_manager.restart_game()
 
 
 func update_cores(collected: int, required: int) -> void:
@@ -110,8 +125,8 @@ func _on_status_timer_timeout() -> void:
 
 
 func _on_resume_pressed() -> void:
-	pause_requested.emit()
+	_request_pause()
 
 
 func _on_restart_pressed() -> void:
-	restart_requested.emit()
+	_request_restart()

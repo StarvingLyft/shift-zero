@@ -45,4 +45,6 @@ navigation_mesh = SubResource("NavigationMesh_runtime")
 
 [node name="Enemies" type="Node3D" parent="Entities" unique_id=674513544]
 
+[node name="Hazards" type="Node3D" parent="Entities" unique_id=674513545]
+
 [node name="HUD" parent="." unique_id=1920052359 instance=ExtResource("4_hud")]

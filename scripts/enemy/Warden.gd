@@ -4,9 +4,10 @@ extends CharacterBody3D
 signal state_changed(state_name: String)
 signal player_captured
 
-@export var patrol_speed: float = 3.2
-@export var chase_speed: float = 5.6
-@export var turn_speed: float = 8.0
+@export var patrol_speed: float = 4.3
+@export var chase_speed: float = 7.0
+@export var investigate_speed: float = 4.2
+@export var turn_speed: float = 10.8
 @export var vision_range: float = 10.5
 @export var vision_angle_deg: float = 70.0
 @export var proximity_detect_radius: float = 2.0
