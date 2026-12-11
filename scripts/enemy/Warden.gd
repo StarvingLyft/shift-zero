@@ -5,7 +5,7 @@ signal state_changed(state_name: String)
 signal player_captured
 
 @export var patrol_speed: float = 4.3
-@export var chase_speed: float = 7.0
+@export var chase_speed: float = 6.7
 @export var investigate_speed: float = 4.2
 @export var turn_speed: float = 10.8
 @export var vision_range: float = 10.5
@@ -33,10 +33,10 @@ var current_patrol_cell: Vector2i = Vector2i(-1, -1)
 var previous_patrol_cell: Vector2i = Vector2i(-1, -1)
 var cell_visit_counts: Dictionary = {} # Vector2i -> int
 var patrol_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var forbidden_patrol_cell: Vector2i = Vector2i(-1, -1)
 
 
 func _ready() -> void:
-	patrol_rng.randomize()
 	_load_patrol_points()
 	if not player_path.is_empty():
 		var target := get_node_or_null(player_path)
@@ -60,12 +60,17 @@ func _load_patrol_points() -> void:
 			patrol_points.append(child.global_position)
 
 
-func set_patrol_grid(adjacency: Dictionary, tile_size: float) -> void:
+func set_patrol_grid(adjacency: Dictionary, tile_size: float, seed_val: int = 0, forbidden_cell: Vector2i = Vector2i(-1, -1)) -> void:
 	patrol_adjacency = adjacency
 	patrol_tile_size = tile_size
+	forbidden_patrol_cell = forbidden_cell
 	cell_visit_counts.clear()
 	current_patrol_cell = Vector2i(-1, -1)
 	previous_patrol_cell = Vector2i(-1, -1)
+	if seed_val > 0:
+		patrol_rng.seed = seed_val
+	else:
+		patrol_rng.randomize()
 
 
 func has_patrol_grid() -> bool:
@@ -102,8 +107,14 @@ func pick_next_patrol_target() -> Vector3:
 
 	var candidates: Array = []
 	for n in neighbors:
-		if n != previous_patrol_cell:
-			candidates.append(n)
+		if n == previous_patrol_cell or n == forbidden_patrol_cell:
+			continue
+		candidates.append(n)
+	if candidates.is_empty():
+		# Prefer backtracking over entering the forbidden cell.
+		for n in neighbors:
+			if n != forbidden_patrol_cell:
+				candidates.append(n)
 	if candidates.is_empty():
 		candidates = neighbors.duplicate()
 
@@ -137,6 +148,21 @@ func on_noise_heard(origin: Vector3, radius: float) -> void:
 			state_machine.current_state.enter({"target": origin})
 		else:
 			state_machine.transition_to("Investigate", {"target": origin})
+
+
+func on_security_alarm(alert_origin: Vector3) -> void:
+	if state_machine == null or state_machine.current_state == null:
+		return
+	var current_name: String = state_machine.current_state.name.to_lower()
+	if current_name.contains("chase"):
+		return
+	# Same target/transition as on_noise_heard, but facility-wide (no radius check).
+	last_known_player_pos = alert_origin
+	investigate_pos = alert_origin
+	if current_name == "investigate":
+		state_machine.current_state.enter({"target": alert_origin})
+	else:
+		state_machine.transition_to("Investigate", {"target": alert_origin})
 
 
 func can_see_player() -> bool:

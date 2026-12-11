@@ -67,16 +67,16 @@ func _alert_priority(state_name: String) -> int:
 			return 0
 
 
-func _on_camera_alarm_triggered(pos: Vector3, radius: float) -> void:
+func _on_camera_alarm_triggered(pos: Vector3, _radius: float) -> void:
 	for warden in wardens:
-		(warden as Warden).on_noise_heard(pos, radius)
+		(warden as Warden).on_security_alarm(pos)
 	if hud.has_method("show_status_message"):
 		hud.call("show_status_message", "SECURITY CAMERA ALERT!", 2.5)
 
 
-func _on_laser_gate_tripped(pos: Vector3, radius: float) -> void:
+func _on_laser_gate_tripped(pos: Vector3, _radius: float) -> void:
 	for warden in wardens:
-		(warden as Warden).on_noise_heard(pos, radius)
+		(warden as Warden).on_security_alarm(pos)
 	if hud.has_method("show_status_message"):
 		hud.call("show_status_message", "LASER TRIPWIRE TRIGGERED!", 2.5)
 
@@ -102,6 +102,7 @@ func _spawn_and_wire_entities(layout: Dictionary) -> void:
 	# Player
 	var player: Player = player_scene.instantiate() as Player
 	player.position = layout["player_spawn"] as Vector3
+	player.game_manager = game_manager
 	entities_root.add_child(player)
 
 	# Warden(s)
@@ -115,8 +116,10 @@ func _spawn_and_wire_entities(layout: Dictionary) -> void:
 		warden.position = warden_spawns[i] as Vector3
 		warden.patrol_points = route
 		warden.player_path = NodePath("../../Player")
+		var warden_seed: int = int(layout["seed"]) + (i + 1) * 7919
+		var player_cell: Vector2i = layout["player_cell"]
 		if warden.has_method("set_patrol_grid"):
-			warden.set_patrol_grid(layout["adjacency"], float(layout["tile_size"]))
+			warden.set_patrol_grid(layout["adjacency"], float(layout["tile_size"]), warden_seed, player_cell)
 		enemies_root.add_child(warden)
 		wardens.append(warden)
 		warden.player_captured.connect(game_manager.lose_game)

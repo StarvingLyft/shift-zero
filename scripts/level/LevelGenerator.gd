@@ -145,6 +145,7 @@ func generate_layout(seed_override: int = -1) -> Dictionary:
 		"grid_width": grid_width,
 		"grid_height": grid_height,
 		"cells": grid,
+		"player_cell": player_cell,
 		"player_spawn": grid_to_world(player_cell),
 		"exit_spawn": grid_to_world(exit_cell),
 		"exit_rotation_y": _exit_rotation_for_cell(grid, exit_cell),
