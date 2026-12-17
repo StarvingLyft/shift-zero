@@ -84,19 +84,12 @@ func _spawn_and_wire_entities(layout: Dictionary) -> void:
 
 	# Warden(s)
 	var warden_spawns: Array = layout["warden_spawns"]
-	var patrol_routes: Array = layout["warden_routes"]
+	var player_cell: Vector2i = layout["player_cell"]
 	for i in warden_spawns.size():
-		var route: Array[Vector2i] = []
-		for cell_value in patrol_routes[i]:
-			route.append(cell_value as Vector2i)
 		var warden: Warden = warden_scene.instantiate() as Warden
 		warden.position = warden_spawns[i] as Vector3
-		if not route.is_empty():
-			warden.position = level_generator.grid_to_world(route[0])
 		warden.player_path = NodePath("../../Player")
-		var warden_seed: int = int(layout["seed"]) + (i + 1) * LevelGenerator.WARDEN_SEED_OFFSET
-		var player_cell: Vector2i = layout["player_cell"]
-		warden.set_patrol_route(route, layout["adjacency"], float(layout["tile_size"]), warden_seed, player_cell)
+		warden.set_patrol_grid(layout["adjacency"], float(layout["tile_size"]), player_cell)
 		enemies_root.add_child(warden)
 		warden.player_captured.connect(game_manager.lose_game)
 		warden.state_changed.connect(hud.update_alert_status)

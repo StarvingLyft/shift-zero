@@ -1,12 +1,16 @@
 class_name PatrolState
 extends WardenState
 
+var _current_index: int = 0
+
+
 func enter(_msg: Dictionary = {}) -> void:
 	warden.set_status_color(Color(0.25, 0.7, 1.0, 1.0))
-	if not warden._patrol_initialized:
-		warden.initialize_patrol_route()
-	else:
-		warden.begin_return_to_route()
+	warden.previous_patrol_cell = Vector2i(-1, -1)
+	if warden.has_patrol_grid():
+		warden.set_movement_target(warden.pick_next_patrol_target())
+	elif not warden.patrol_points.is_empty():
+		warden.set_movement_target(warden.patrol_points[_current_index])
 
 
 func physics_update(delta: float) -> void:
@@ -14,58 +18,20 @@ func physics_update(delta: float) -> void:
 		state_machine.transition_to("Chase")
 		return
 
-	if warden.patrol_route.size() < 2:
+	if warden.has_patrol_grid():
+		warden.move_along_nav(delta, warden.patrol_speed)
+		var to_target: Vector3 = warden.global_position - warden.nav_agent.target_position
+		to_target.y = 0.0
+		if warden.is_navigation_finished() or to_target.length() <= 0.9:
+			warden.set_movement_target(warden.pick_next_patrol_target())
+		return
+
+	if warden.patrol_points.is_empty():
 		warden.stop_moving(delta)
 		warden.rotate_scan(delta)
 		return
 
-	if warden.returning_to_route:
-		_update_return_path(delta)
-		return
-
-	if warden.dwell_timer > 0.0:
-		warden.stop_moving(delta)
-		var next_cell: Vector2i = warden.patrol_route[warden.route_index + warden.route_dir]
-		warden.face_toward(warden.grid_cell_to_world(next_cell), delta)
-		warden.dwell_timer = maxf(0.0, warden.dwell_timer - delta)
-		if warden.dwell_timer <= 0.0:
-			warden.set_movement_target(warden.grid_cell_to_world(next_cell))
-		return
-
-	var next_index: int = warden.route_index + warden.route_dir
-	var target_cell: Vector2i = warden.patrol_route[next_index]
 	warden.move_along_nav(delta, warden.patrol_speed)
-	if not _has_arrived(target_cell):
-		return
-	warden.route_index = next_index
-	if warden.route_index == warden.patrol_route.size() - 1 or warden.route_index == 0:
-		warden.route_dir *= -1
-		warden.dwell_timer = Warden.ENDPOINT_DWELL_SECONDS
-		warden.stop_moving(delta)
-		return
-	var following_cell: Vector2i = warden.patrol_route[warden.route_index + warden.route_dir]
-	warden.set_movement_target(warden.grid_cell_to_world(following_cell))
-
-
-func _update_return_path(delta: float) -> void:
-	if warden.return_path.is_empty():
-		warden.returning_to_route = false
-		return
-	if warden.return_path_index >= warden.return_path.size():
-		warden.finish_return_to_route(warden.return_path[warden.return_path.size() - 1])
-		return
-	var target_cell: Vector2i = warden.return_path[warden.return_path_index]
-	warden.move_along_nav(delta, warden.patrol_speed)
-	if not _has_arrived(target_cell):
-		return
-	if warden.return_path_index == warden.return_path.size() - 1:
-		warden.finish_return_to_route(target_cell)
-		return
-	warden.return_path_index += 1
-	warden.set_movement_target(warden.grid_cell_to_world(warden.return_path[warden.return_path_index]))
-
-
-func _has_arrived(target_cell: Vector2i) -> bool:
-	var target_pos: Vector3 = warden.grid_cell_to_world(target_cell)
-	var distance: float = warden.global_position.distance_to(target_pos)
-	return distance <= 0.85
+	if warden.is_navigation_finished():
+		_current_index = (_current_index + 1) % warden.patrol_points.size()
+		warden.set_movement_target(warden.patrol_points[_current_index])

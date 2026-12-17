@@ -13,9 +13,6 @@ const DIR_N: int = 1 # (0, -1)
 const DIR_E: int = 2 # (1, 0)
 const DIR_S: int = 4 # (0, 1)
 const DIR_W: int = 8 # (-1, 0)
-const WARDEN_ROUTE_MIN_CELLS: int = 5
-const WARDEN_ROUTE_MAX_CELLS: int = 9
-const WARDEN_SEED_OFFSET: int = 7919
 
 @export var grid_width: int = 6
 @export var grid_height: int = 6
@@ -125,22 +122,13 @@ func generate_layout(seed_override: int = -1) -> Dictionary:
 	var exit_cell := _pick_exit_cell(grid, dist_from_player, rng)
 	var core_cells := _pick_core_cells(grid, player_cell, exit_cell, dist_from_player, rng)
 	var warden_spawns_cells := _pick_warden_spawns(grid, player_cell, exit_cell, dist_from_player, rng)
-	var routes_cells := _build_deterministic_warden_routes(
-		warden_spawns_cells, adjacency, player_cell, core_cells, exit_cell, active_seed
-	)
 
 	var core_spawns: Array[Vector3] = []
 	for cell in core_cells:
 		core_spawns.append(grid_to_world(cell))
 	var warden_spawns: Array[Vector3] = []
-	var warden_patrol_routes: Array = []
-	for i in warden_spawns_cells.size():
-		warden_spawns.append(grid_to_world(warden_spawns_cells[i]))
-		var route_cells: Array[Vector2i] = routes_cells[i]
-		var route_world: Array[Vector3] = []
-		for cell in route_cells:
-			route_world.append(grid_to_world(cell))
-		warden_patrol_routes.append(route_world)
+	for cell in warden_spawns_cells:
+		warden_spawns.append(grid_to_world(cell))
 
 	last_layout = {
 		"seed": active_seed,
@@ -153,8 +141,6 @@ func generate_layout(seed_override: int = -1) -> Dictionary:
 		"exit_rotation_y": _exit_rotation_for_cell(grid, exit_cell),
 		"core_spawns": core_spawns,
 		"warden_spawns": warden_spawns,
-		"warden_patrol_routes": warden_patrol_routes,
-		"warden_routes": routes_cells,
 		"adjacency": adjacency,
 		"tile_size": TILE_SIZE,
 	}
@@ -427,91 +413,6 @@ func _pick_warden_spawns(grid: Array, player_cell: Vector2i, exit_cell: Vector2i
 		bfs_maps.append(_compute_bfs_distances(grid, best))
 
 	return spawns
-
-
-func _build_deterministic_warden_routes(
-	spawn_cells: Array[Vector2i],
-	adjacency: Dictionary,
-	player_cell: Vector2i,
-	core_cells: Array[Vector2i],
-	exit_cell: Vector2i,
-	active_seed: int
-) -> Array:
-	var routes: Array = []
-	var claimed_cells: Dictionary = {}
-	for warden_index in spawn_cells.size():
-		var start: Vector2i = spawn_cells[warden_index]
-		var route_rng := RandomNumberGenerator.new()
-		route_rng.seed = active_seed + (warden_index + 1) * WARDEN_SEED_OFFSET
-		var distances: Dictionary = {start: 0}
-		var previous: Dictionary = {start: Vector2i(-1, -1)}
-		var queue: Array[Vector2i] = [start]
-		var head: int = 0
-		while head < queue.size():
-			var current: Vector2i = queue[head]
-			head += 1
-			for neighbor_value in adjacency.get(current, []):
-				var neighbor: Vector2i = neighbor_value
-				if neighbor == player_cell or distances.has(neighbor):
-					continue
-				distances[neighbor] = int(distances[current]) + 1
-				previous[neighbor] = current
-				queue.append(neighbor)
-
-		var best_path: Array[Vector2i] = []
-		var best_score: float = -INF
-		var farthest_path: Array[Vector2i] = []
-		var farthest_distance: int = -1
-		var farthest_score: float = -INF
-		for candidate_value in queue:
-			var candidate: Vector2i = candidate_value
-			var distance: int = int(distances[candidate])
-			if candidate == player_cell or candidate == start:
-				continue
-			var path := _reconstruct_path(previous, start, candidate)
-			var tie_break: float = route_rng.randf() * 0.01
-			if distance > farthest_distance or (distance == farthest_distance and tie_break > farthest_score):
-				farthest_distance = distance
-				farthest_path = path
-				farthest_score = tie_break
-			if distance < WARDEN_ROUTE_MIN_CELLS - 1 or distance > WARDEN_ROUTE_MAX_CELLS - 1:
-				continue
-			var score: float = tie_break
-			var passes_objective: bool = false
-			for path_cell in path:
-				if not claimed_cells.has(path_cell):
-					score += 3.0
-				if absi(path_cell.x - exit_cell.x) + absi(path_cell.y - exit_cell.y) <= 2:
-					passes_objective = true
-				for core_cell in core_cells:
-					if absi(path_cell.x - core_cell.x) + absi(path_cell.y - core_cell.y) <= 2:
-						passes_objective = true
-			if passes_objective:
-				score += 2.0
-			if score > best_score:
-				best_score = score
-				best_path = path
-
-		if best_path.is_empty():
-			best_path = farthest_path
-		if best_path.is_empty():
-			best_path = [start]
-		for cell in best_path:
-			claimed_cells[cell] = true
-		routes.append(best_path)
-	return routes
-
-
-func _reconstruct_path(previous: Dictionary, start: Vector2i, destination: Vector2i) -> Array[Vector2i]:
-	var reversed_path: Array[Vector2i] = [destination]
-	var current: Vector2i = destination
-	while current != start:
-		if not previous.has(current):
-			return [start]
-		current = previous[current]
-		reversed_path.append(current)
-	reversed_path.reverse()
-	return reversed_path
 
 
 func _grid_size(grid: Array) -> Vector2i:
