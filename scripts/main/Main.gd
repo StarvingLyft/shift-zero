@@ -19,6 +19,7 @@ extends Node3D
 
 func _ready() -> void:
 	hud.game_manager = game_manager
+	game_manager.cores_updated.connect(hud.update_cores)
 	game_manager.game_state_changed.connect(_on_game_state_changed)
 	var layout: Dictionary = level_generator.generate_layout(seed_override)
 	level_generator.build_tiles(generated_tiles)

@@ -23,7 +23,6 @@ func _ready() -> void:
 	overlay.visible = false
 	status_message_label.visible = false
 	interaction_prompt_label.visible = false
-	update_cores(0, 3)
 	update_alert_status("Patrol")
 
 	status_timer.timeout.connect(_on_status_timer_timeout)
@@ -58,7 +57,7 @@ func update_cores(collected: int, required: int) -> void:
 	if not is_node_ready():
 		return
 	cores_label.text = "Cores: %d / %d" % [collected, required]
-	if collected >= required:
+	if required > 0 and collected >= required:
 		objective_label.text = "Objective: Reach the Exit!"
 		show_status_message("ALL CORES COLLECTED — EXIT UNLOCKED!", 3.0)
 	else:
