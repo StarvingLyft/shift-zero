@@ -18,27 +18,51 @@ extends Node3D
 @onready var enemies_root: Node3D = $Entities/Enemies
 @onready var hazards_root: Node3D = $Entities/Hazards
 @onready var hud: HUD = $HUD
+@onready var shift_debrief: ShiftDebrief = $HUD/ShiftDebrief
 
-var wardens: Array[Node] = []
+var wardens: Array[Warden] = []
 var cameras: Array[Node] = []
 var lasers: Array[Node] = []
 var warden_states: Dictionary = {} # warden instance_id -> current state name
+var player: Player
+var _layout: Dictionary = {}
+var _elapsed: float = 0.0
+var _sample_timer: float = 0.0
+var _loss_recorded: bool = false
 
 
 func _ready() -> void:
 	hud.game_manager = game_manager
-	var layout: Dictionary = level_generator.generate_layout(seed_override)
+	game_manager.game_state_changed.connect(_on_game_state_changed)
+	hud.update_eagle_vision("READY", 1.0, 0.0)
+	_layout = level_generator.generate_layout(seed_override)
 	level_generator.build_tiles(generated_tiles)
-	game_manager.required_cores = (layout["core_spawns"] as Array).size()
+	game_manager.required_cores = (_layout["core_spawns"] as Array).size()
+	ShiftIntel.begin_shift(
+		int(_layout["seed"]),
+		_layout["player_cell"],
+		_layout["adjacency"],
+		int(level_generator.warden_count)
+	)
 	if hud.has_method("set_seed_display"):
-		hud.call("set_seed_display", int(layout["seed"]))
+		hud.call("set_seed_display", int(_layout["seed"]))
 
 	await get_tree().physics_frame
 	nav_region.bake_navigation_mesh(true)
 	await nav_region.bake_finished
 	await get_tree().physics_frame
 
-	_spawn_and_wire_entities(layout)
+	_spawn_and_wire_entities(_layout)
+
+
+func _process(delta: float) -> void:
+	if game_manager.current_state != GameManager.GameState.PLAYING or player == null:
+		return
+	_elapsed += delta
+	_sample_timer += delta
+	if _sample_timer >= 0.25:
+		_sample_timer = fmod(_sample_timer, 0.25)
+		_record_telemetry_sample()
 
 
 func _on_warden_state_changed(state_name: String, warden_id: int) -> void:
@@ -81,6 +105,101 @@ func _on_laser_gate_tripped(pos: Vector3, _radius: float) -> void:
 		hud.call("show_status_message", "LASER TRIPWIRE TRIGGERED!", 2.5)
 
 
+func _on_game_state_changed(new_state: int) -> void:
+	hud.on_game_state_changed(new_state)
+	if new_state != GameManager.GameState.WON and new_state != GameManager.GameState.LOST:
+		return
+	_clear_eagle_vision()
+	if new_state == GameManager.GameState.LOST and not _loss_recorded and player != null:
+		_record_telemetry_sample()
+		var death_pos: Vector3 = player.global_position
+		var death_cell: Vector2i = level_generator.world_to_grid_cell(death_pos)
+		ShiftIntel.finish_shift_loss(_elapsed, death_pos, death_cell)
+		_loss_recorded = true
+		shift_debrief.open(_layout)
+
+
+func _on_eagle_vision_updated(alpha: float, player_pos: Vector3, max_range: float) -> void:
+	hud.set_eagle_vision_tint(alpha)
+	for warden_node in wardens:
+		var warden := warden_node as Warden
+		var effect_alpha: float = _range_falloff(alpha, player_pos.distance_to(warden.global_position), max_range)
+		warden.set_xray_highlight(effect_alpha, warden.get_xray_state_color())
+	for camera_node in cameras:
+		var camera := camera_node as SecurityCamera
+		camera.set_xray_highlight(_range_falloff(alpha, player_pos.distance_to(camera.global_position), max_range))
+	for laser_node in lasers:
+		var laser := laser_node as LaserGate
+		laser.set_xray_highlight(_range_falloff(alpha, player_pos.distance_to(laser.global_position), max_range))
+
+
+func _on_eagle_vision_started(_duration: float, _max_range: float) -> void:
+	hud.set_eagle_vision_tint(0.0)
+
+
+func _on_player_takedown(warden_node: Node3D) -> void:
+	var warden := warden_node as Warden
+	if warden != null:
+		warden.diverged = true
+		ShiftIntel.record_signal_window(level_generator.world_to_grid_cell(warden.global_position), _elapsed)
+
+
+func _on_carried_body_seen(warden_node: Node3D) -> void:
+	var warden := warden_node as Warden
+	if warden != null:
+		ShiftIntel.record_signal_window(level_generator.world_to_grid_cell(warden.global_position), _elapsed)
+
+
+func _on_eagle_vision_ended() -> void:
+	_clear_eagle_vision()
+
+
+func _range_falloff(alpha: float, distance: float, max_range: float) -> float:
+	if max_range <= 0.0:
+		return alpha
+	if distance > max_range:
+		return 0.0
+	if distance > max_range - 3.0:
+		return alpha * clampf((max_range - distance) / 3.0, 0.0, 1.0)
+	return alpha
+
+
+func _clear_eagle_vision() -> void:
+	for warden_node in wardens:
+		(warden_node as Warden).set_xray_highlight(0.0)
+	for camera_node in cameras:
+		(camera_node as SecurityCamera).set_xray_highlight(0.0)
+	for laser_node in lasers:
+		(laser_node as LaserGate).set_xray_highlight(0.0)
+	hud.clear_eagle_vision()
+
+
+func _record_telemetry_sample() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var player_cell: Vector2i = level_generator.world_to_grid_cell(player.global_position)
+	if player_cell != _layout["player_cell"]:
+		ShiftIntel.has_left_spawn = true
+	ShiftIntel.record_observation(player_cell, _layout["adjacency"], _elapsed)
+	if player.is_eagle_vision_active():
+		for warden_node in wardens:
+			var warden := warden_node as Warden
+			var distance: float = player.global_position.distance_to(warden.global_position)
+			if Player.EAGLE_VISION_RANGE <= 0.0 or distance <= Player.EAGLE_VISION_RANGE:
+				ShiftIntel.record_signal_window(level_generator.world_to_grid_cell(warden.global_position), _elapsed)
+	var wardens_data: Array[Dictionary] = []
+	for warden_node in wardens:
+		var warden := warden_node as Warden
+		wardens_data.append({
+			"cell": level_generator.world_to_grid_cell(warden.global_position),
+			"pos": warden.global_position,
+			"diverged": warden.diverged,
+			"status": warden.get_current_state_name().to_upper(),
+			"knockout_timer": warden.knockout_timer,
+		})
+	ShiftIntel.record_sample(_elapsed, player.global_position, player_cell, wardens_data)
+
+
 func _spawn_and_wire_entities(layout: Dictionary) -> void:
 	# Exit
 	var exit: Exit = exit_scene.instantiate() as Exit
@@ -100,26 +219,35 @@ func _spawn_and_wire_entities(layout: Dictionary) -> void:
 		core.collected.connect(game_manager.collect_core)
 
 	# Player
-	var player: Player = player_scene.instantiate() as Player
+	player = player_scene.instantiate() as Player
 	player.position = layout["player_spawn"] as Vector3
 	player.game_manager = game_manager
+	player.eagle_vision_started.connect(_on_eagle_vision_started)
+	player.eagle_vision_updated.connect(_on_eagle_vision_updated)
+	player.eagle_vision_ended.connect(_on_eagle_vision_ended)
+	player.eagle_vision_hud_changed.connect(hud.update_eagle_vision)
+	player.interaction_prompt_changed.connect(hud.set_interaction_prompt)
+	player.carried_status_updated.connect(hud.set_carried_status)
+	player.takedown_performed.connect(_on_player_takedown)
+	player.body_picked_up.connect(_on_carried_body_seen)
+	player.body_dropped.connect(_on_carried_body_seen)
 	entities_root.add_child(player)
 
 	# Warden(s)
 	var warden_spawns: Array = layout["warden_spawns"]
-	var patrol_routes: Array = layout["warden_patrol_routes"]
+	var patrol_routes: Array = layout["warden_routes"]
 	for i in warden_spawns.size():
-		var route: Array[Vector3] = []
-		for point in patrol_routes[i]:
-			route.append(point as Vector3)
+		var route: Array[Vector2i] = []
+		for cell_value in patrol_routes[i]:
+			route.append(cell_value as Vector2i)
 		var warden: Warden = warden_scene.instantiate() as Warden
 		warden.position = warden_spawns[i] as Vector3
-		warden.patrol_points = route
+		if not route.is_empty():
+			warden.position = level_generator.grid_to_world(route[0])
 		warden.player_path = NodePath("../../Player")
 		var warden_seed: int = int(layout["seed"]) + (i + 1) * 7919
 		var player_cell: Vector2i = layout["player_cell"]
-		if warden.has_method("set_patrol_grid"):
-			warden.set_patrol_grid(layout["adjacency"], float(layout["tile_size"]), warden_seed, player_cell)
+		warden.set_patrol_route(route, layout["adjacency"], float(layout["tile_size"]), warden_seed, player_cell)
 		enemies_root.add_child(warden)
 		wardens.append(warden)
 		warden.player_captured.connect(game_manager.lose_game)
@@ -164,5 +292,7 @@ func _spawn_and_wire_entities(layout: Dictionary) -> void:
 		gate.laser_tripped.connect(_on_laser_gate_tripped)
 
 	# Player noise reaches every warden
+	player.known_wardens = wardens
 	for warden in wardens:
+		warden.set_other_wardens(wardens)
 		player.noise_emitted.connect((warden as Warden).on_noise_heard)

@@ -3,6 +3,8 @@ extends Node3D
 
 signal alarm_triggered(alert_position: Vector3, alert_radius: float)
 
+const XRAY_SHADER: Shader = preload("res://assets/shaders/xray_silhouette.gdshader")
+
 @export var sweep_angle_deg: float = 45.0
 @export var sweep_speed_deg: float = 35.0
 @export var end_pause_time: float = 0.6
@@ -25,15 +27,65 @@ var _sweep_angle: float = 0.0
 var _sweep_direction: float = 1.0
 var _pause_timer: float = 0.0
 var _lens_material: StandardMaterial3D
+var _xray_meshes: Array[MeshInstance3D] = []
+var _xray_materials: Dictionary = {}
 
 
 func _ready() -> void:
+	_create_vision_cone_mesh()
 	_lens_material = lens_mesh.get_surface_override_material(0) as StandardMaterial3D
+	_cache_xray_meshes()
 	_update_visual_feedback()
 
 
 func set_target_player(p: Node3D) -> void:
 	player = p
+
+
+func set_xray_highlight(alpha: float, tint: Color = Color(1.0, 0.42, 0.18, 1.0)) -> void:
+	var pulse: float = clampf(alpha, 0.0, 1.0)
+	for mesh in _xray_meshes:
+		if pulse <= 0.001:
+			mesh.material_overlay = null
+			continue
+		var material: ShaderMaterial = _xray_materials[mesh]
+		material.set_shader_parameter("pulse_alpha", pulse)
+		material.set_shader_parameter("tint_color", tint)
+		material.set_shader_parameter("fill_opacity", 0.14 if mesh.name == "VisionConeMesh" else 0.18)
+		mesh.material_overlay = material
+
+
+func _cache_xray_meshes() -> void:
+	_xray_meshes.clear()
+	_xray_materials.clear()
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh == null:
+			continue
+		_xray_meshes.append(mesh)
+		var material := ShaderMaterial.new()
+		material.shader = XRAY_SHADER
+		material.set_shader_parameter("pulse_alpha", 0.0)
+		material.set_shader_parameter("tint_color", Color(1.0, 0.42, 0.18, 1.0))
+		material.set_shader_parameter("fill_opacity", 0.18)
+		_xray_materials[mesh] = material
+
+
+func _create_vision_cone_mesh() -> void:
+	var cone := MeshInstance3D.new()
+	cone.name = "VisionConeMesh"
+	var cone_geometry := CylinderMesh.new()
+	cone_geometry.top_radius = 0.0
+	cone_geometry.bottom_radius = vision_range * tan(deg_to_rad(vision_half_angle_deg))
+	cone_geometry.height = vision_range
+	cone.mesh = cone_geometry
+	var transparent_material := StandardMaterial3D.new()
+	transparent_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	transparent_material.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
+	cone.material_override = transparent_material
+	cone.position.z = -vision_range * 0.5
+	cone.rotation.x = PI * 0.5
+	pivot.add_child(cone)
 
 
 func _physics_process(delta: float) -> void:

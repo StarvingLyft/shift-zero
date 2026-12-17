@@ -42,6 +42,10 @@ func interact(_actor: Node) -> void:
 	player_exited.emit()
 
 
+func get_interaction_prompt() -> String:
+	return "[E] ESCAPE" if is_unlocked else "[E] EXIT LOCKED"
+
+
 func _apply_visual_state() -> void:
 	var active_color := unlocked_color if is_unlocked else locked_color
 	if _portal_material != null:

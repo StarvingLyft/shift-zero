@@ -1,0 +1,139 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/ShiftDebrief.gd" id="1_debrief"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.07, 0.09, 0.13, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.5, 0.65, 0.8)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+
+[node name="ShiftDebrief" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+process_mode = 3
+visible = false
+script = ExtResource("1_debrief")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.06, 0.09, 0.92)
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderBar" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.3, 1)
+theme_override_font_sizes/font_size = 28
+text = "SHIFT DEBRIEF — CAPTURED"
+
+[node name="InfoLabel" type="Label" parent="MarginContainer/VBoxContainer/HeaderBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 2
+text = "SEED 000000  |  NEXT: SHIFT 01 / PAR 3"
+
+[node name="MainContent" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="ReplayMap" type="Control" parent="MarginContainer/VBoxContainer/MainContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.2
+mouse_filter = 2
+
+[node name="CoreIntelPanel" type="PanelContainer" parent="MarginContainer/VBoxContainer/MainContent"]
+custom_minimum_size = Vector2(290, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/MainContent/CoreIntelPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CardsTitle" type="Label" parent="MarginContainer/VBoxContainer/MainContent/CoreIntelPanel/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_font_sizes/font_size = 18
+text = "CORE CLEAR WINDOWS"
+
+[node name="CardsContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/MainContent/CoreIntelPanel/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TimelineControls" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PlayPauseButton" type="Button" parent="MarginContainer/VBoxContainer/TimelineControls"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "PAUSE"
+
+[node name="TimelineSlider" type="HSlider" parent="MarginContainer/VBoxContainer/TimelineControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 0.25
+step = 0.05
+
+[node name="TimeLabel" type="Label" parent="MarginContainer/VBoxContainer/TimelineControls"]
+layout_mode = 2
+text = "00:00 / 00:00"
+
+[node name="Speed1Button" type="Button" parent="MarginContainer/VBoxContainer/TimelineControls"]
+layout_mode = 2
+text = "1x"
+
+[node name="Speed2Button" type="Button" parent="MarginContainer/VBoxContainer/TimelineControls"]
+layout_mode = 2
+text = "2x"
+
+[node name="Speed4Button" type="Button" parent="MarginContainer/VBoxContainer/TimelineControls"]
+layout_mode = 2
+text = "4x"
+
+[node name="FooterLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+text = "PRESS [R] TO DEPLOY NEXT SHIFT"

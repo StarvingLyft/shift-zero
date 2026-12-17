@@ -66,5 +66,7 @@ func toggle_pause() -> void:
 
 
 func restart_game() -> void:
+	if (current_state == GameState.PLAYING or current_state == GameState.PAUSED) and ShiftIntel.has_left_spawn:
+		ShiftIntel.commit_manual_restart()
 	get_tree().paused = false
 	get_tree().reload_current_scene()

@@ -3,6 +3,8 @@ extends Node3D
 
 signal laser_tripped(trip_position: Vector3, alert_radius: float)
 
+const XRAY_SHADER: Shader = preload("res://assets/shaders/xray_silhouette.gdshader")
+
 @export var active_duration: float = 2.6
 @export var inactive_duration: float = 2.2
 @export var warning_duration: float = 0.5
@@ -19,6 +21,8 @@ var cooldown_timer: float = 0.0
 
 var _cycle_timer: float = 0.0
 var _beam_materials: Array[StandardMaterial3D] = []
+var _xray_meshes: Array[MeshInstance3D] = []
+var _xray_materials: Dictionary = {}
 
 
 func _ready() -> void:
@@ -28,7 +32,37 @@ func _ready() -> void:
 		beam.set_surface_override_material(0, mat)
 		_beam_materials.append(mat)
 	trip_area.body_entered.connect(_on_trip_area_body_entered)
+	_cache_xray_meshes()
 	_apply_phase(0.0)
+
+
+func set_xray_highlight(alpha: float, tint: Color = Color(1.0, 0.42, 0.18, 1.0)) -> void:
+	var pulse: float = clampf(alpha, 0.0, 1.0)
+	for mesh in _xray_meshes:
+		if pulse <= 0.001:
+			mesh.material_overlay = null
+			continue
+		var material: ShaderMaterial = _xray_materials[mesh]
+		material.set_shader_parameter("pulse_alpha", pulse)
+		material.set_shader_parameter("tint_color", tint)
+		material.set_shader_parameter("fill_opacity", 0.18)
+		mesh.material_overlay = material
+
+
+func _cache_xray_meshes() -> void:
+	_xray_meshes.clear()
+	_xray_materials.clear()
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh == null:
+			continue
+		_xray_meshes.append(mesh)
+		var material := ShaderMaterial.new()
+		material.shader = XRAY_SHADER
+		material.set_shader_parameter("pulse_alpha", 0.0)
+		material.set_shader_parameter("tint_color", Color(1.0, 0.42, 0.18, 1.0))
+		material.set_shader_parameter("fill_opacity", 0.18)
+		_xray_materials[mesh] = material
 
 
 func _process(delta: float) -> void:
