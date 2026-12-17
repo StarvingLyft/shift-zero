@@ -13,8 +13,6 @@ func physics_update(delta: float) -> void:
 	if warden.can_see_player():
 		state_machine.transition_to("Chase")
 		return
-	if warden.check_for_body_to_investigate():
-		return
 
 	if warden.patrol_route.size() < 2:
 		warden.stop_moving(delta)

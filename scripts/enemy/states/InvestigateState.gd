@@ -25,24 +25,6 @@ func physics_update(delta: float) -> void:
 	if warden.can_see_player():
 		state_machine.transition_to("Chase")
 		return
-	if warden.investigate_body != null:
-		var body := warden.investigate_body
-		if not is_instance_valid(body) or not body.is_unconscious or body.is_carried:
-			warden.investigate_body = null
-		else:
-			var body_distance: float = warden.global_position.distance_to(body.global_position)
-			if body_distance <= 1.8:
-				body.wake_up()
-				warden.investigate_body = null
-				warden.last_known_player_pos = body.global_position
-				state_machine.transition_to("Search")
-				return
-			warden.investigate_pos = body.global_position
-			warden.set_movement_target(body.global_position)
-			warden.move_along_nav(delta, warden.investigate_speed)
-			return
-	if warden.check_for_body_to_investigate():
-		return
 
 	if not _reached_target:
 		warden.move_along_nav(delta, warden.investigate_speed)

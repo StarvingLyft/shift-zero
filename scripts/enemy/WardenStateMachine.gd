@@ -7,11 +7,9 @@ signal state_changed(state_name: String)
 
 var current_state: WardenState
 var _states: Dictionary = {}
-var warden: Warden
 
 
 func setup(warden_ref: Warden) -> void:
-	warden = warden_ref
 	_states.clear()
 	for child in get_children():
 		if child is WardenState:
@@ -41,8 +39,6 @@ func transition_to(target_state_name: String, msg: Dictionary = {}) -> void:
 	if next_state == current_state:
 		return
 	if current_state != null:
-		if current_state.name.to_lower() == "patrol" and next_state.name.to_lower() != "patrol":
-			warden.diverged = true
 		current_state.exit()
 	current_state = next_state
 	current_state.enter(msg)

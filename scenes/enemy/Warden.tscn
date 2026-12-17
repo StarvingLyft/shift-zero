@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemy/Warden.gd" id="1_warden"]
 [ext_resource type="Script" path="res://scripts/enemy/WardenStateMachine.gd" id="2_fsm"]
@@ -6,8 +6,6 @@
 [ext_resource type="Script" path="res://scripts/enemy/states/ChaseState.gd" id="4_chase"]
 [ext_resource type="Script" path="res://scripts/enemy/states/SearchState.gd" id="5_search"]
 [ext_resource type="Script" path="res://scripts/enemy/states/InvestigateState.gd" id="6_investigate"]
-[ext_resource type="Script" path="res://scripts/enemy/states/UnconsciousState.gd" id="7_unconscious"]
-[ext_resource type="Script" path="res://scripts/enemy/states/CarriedState.gd" id="8_carried"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_warden"]
 radius = 0.45
@@ -95,9 +93,3 @@ script = ExtResource("5_search")
 
 [node name="Investigate" type="Node" parent="StateMachine"]
 script = ExtResource("6_investigate")
-
-[node name="Unconscious" type="Node" parent="StateMachine"]
-script = ExtResource("7_unconscious")
-
-[node name="Carried" type="Node" parent="StateMachine"]
-script = ExtResource("8_carried")

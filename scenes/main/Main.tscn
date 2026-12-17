@@ -19,7 +19,7 @@ agent_radius = 0.6
 
 [node name="Main" type="Node3D" unique_id=1183184267]
 script = ExtResource("1_main")
-seed_override = 12345
+seed_override = 80085
 
 [node name="GameManager" type="Node" parent="." unique_id=542154277]
 script = ExtResource("2_gm")
@@ -44,7 +44,5 @@ navigation_mesh = SubResource("NavigationMesh_runtime")
 [node name="Interactables" type="Node3D" parent="Entities" unique_id=154586483]
 
 [node name="Enemies" type="Node3D" parent="Entities" unique_id=674513544]
-
-[node name="Hazards" type="Node3D" parent="Entities" unique_id=674513545]
 
 [node name="HUD" parent="." unique_id=1920052359 instance=ExtResource("4_hud")]
