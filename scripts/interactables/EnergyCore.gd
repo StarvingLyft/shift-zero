@@ -30,3 +30,7 @@ func interact(_actor: Node) -> void:
 	_is_collected = true
 	collected.emit()
 	queue_free()
+
+
+func get_interaction_prompt() -> String:
+	return "[E] COLLECT CORE"

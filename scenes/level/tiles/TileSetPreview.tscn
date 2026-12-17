@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://dvq44k08e874t"]
 
 [ext_resource type="PackedScene" path="res://scenes/level/tiles/Tile_DeadEnd.tscn" id="1_deadend"]
 [ext_resource type="PackedScene" path="res://scenes/level/tiles/Tile_Straight.tscn" id="2_straight"]
@@ -6,22 +6,22 @@
 [ext_resource type="PackedScene" path="res://scenes/level/tiles/Tile_TJunction.tscn" id="4_tjunction"]
 [ext_resource type="PackedScene" path="res://scenes/level/tiles/Tile_Cross.tscn" id="5_cross"]
 
-[node name="TileSetPreview" type="Node3D"]
+[node name="TileSetPreview" type="Node3D" unique_id=1180243092]
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=199983238]
 transform = Transform3D(0.819152, -0.469846, 0.32899, 0, 0.573576, 0.819152, -0.573576, -0.67101, 0.469846, 0, 10, 0)
 shadow_enabled = true
 
-[node name="Tile_DeadEnd" parent="." instance=ExtResource("1_deadend")]
+[node name="Tile_DeadEnd" parent="." unique_id=1364984222 instance=ExtResource("1_deadend")]
 
-[node name="Tile_Straight" parent="." instance=ExtResource("2_straight")]
+[node name="Tile_Straight" parent="." unique_id=316081687 instance=ExtResource("2_straight")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0)
 
-[node name="Tile_Corner" parent="." instance=ExtResource("3_corner")]
+[node name="Tile_Corner" parent="." unique_id=1145658583 instance=ExtResource("3_corner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 0)
 
-[node name="Tile_TJunction" parent="." instance=ExtResource("4_tjunction")]
+[node name="Tile_TJunction" parent="." unique_id=989075835 instance=ExtResource("4_tjunction")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 0)
 
-[node name="Tile_Cross" parent="." instance=ExtResource("5_cross")]
+[node name="Tile_Cross" parent="." unique_id=1175520460 instance=ExtResource("5_cross")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 0)

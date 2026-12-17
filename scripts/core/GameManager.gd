@@ -22,7 +22,6 @@ func _ready() -> void:
 	get_tree().paused = false
 	current_state = GameState.PLAYING
 	call_deferred("emit_signal", "cores_updated", collected_cores, required_cores)
-	print("[GameManager] Ready. State: PLAYING | Cores: 0/%d" % required_cores)
 
 
 func collect_core() -> void:
@@ -30,10 +29,8 @@ func collect_core() -> void:
 		return
 	collected_cores += 1
 	cores_updated.emit(collected_cores, required_cores)
-	print("[GameManager] Core collected: %d/%d" % [collected_cores, required_cores])
 	if collected_cores >= required_cores:
 		all_cores_collected.emit()
-		print("[GameManager] All cores collected! Exit unlocked.")
 
 
 func win_game() -> void:
@@ -42,7 +39,6 @@ func win_game() -> void:
 	current_state = GameState.WON
 	get_tree().paused = true
 	game_state_changed.emit(current_state)
-	print("[GameManager] State changed: WON")
 
 
 func lose_game() -> void:
@@ -51,7 +47,6 @@ func lose_game() -> void:
 	current_state = GameState.LOST
 	get_tree().paused = true
 	game_state_changed.emit(current_state)
-	print("[GameManager] State changed: LOST")
 
 
 func toggle_pause() -> void:

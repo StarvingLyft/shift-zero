@@ -58,10 +58,3 @@ shape = SubResource("SphereShape3D_interact")
 [node name="TacticalCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.615661, 0.788011, 0, -0.788011, 0.615661, 0, 11.5, 8.5)
 current = true
-
-[node name="FPSHead" type="Node3D" parent="."]
-position = Vector3(0, 1.55, 0)
-
-[node name="FPSCamera" type="Camera3D" parent="FPSHead"]
-fov = 75.0
-near = 0.08

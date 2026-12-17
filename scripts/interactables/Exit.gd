@@ -36,10 +36,13 @@ func interact(_actor: Node) -> void:
 		return
 	if not is_unlocked:
 		locked_interaction_attempted.emit()
-		print("[Exit] Locked! Collect all energy cores first.")
 		return
 	_has_exited = true
 	player_exited.emit()
+
+
+func get_interaction_prompt() -> String:
+	return "[E] ESCAPE" if is_unlocked else "[E] EXIT LOCKED"
 
 
 func _apply_visual_state() -> void:

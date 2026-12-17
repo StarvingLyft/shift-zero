@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://u5y6olwh66ei" path="res://scripts/core/GameManager.gd" id="2_gm"]
 [ext_resource type="Script" uid="uid://b0t07aw2h07ce" path="res://scripts/level/LevelGenerator.gd" id="3_gen"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="4_hud"]
+[ext_resource type="Script" path="res://scripts/core/Sfx.gd" id="5_sfx"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -13,16 +14,20 @@ ambient_light_color = Color(0.35, 0.42, 0.5, 1)
 ambient_light_energy = 0.6
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_runtime"]
-geometry_parsed_geometry_type = 0
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 1
 agent_height = 2.0
-agent_radius = 0.6
+agent_radius = 0.75
 
 [node name="Main" type="Node3D" unique_id=1183184267]
 script = ExtResource("1_main")
-seed_override = 12345
+seed_override = 80085
 
 [node name="GameManager" type="Node" parent="." unique_id=542154277]
 script = ExtResource("2_gm")
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("5_sfx")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1176902396]
 environment = SubResource("Environment_main")
@@ -44,7 +49,5 @@ navigation_mesh = SubResource("NavigationMesh_runtime")
 [node name="Interactables" type="Node3D" parent="Entities" unique_id=154586483]
 
 [node name="Enemies" type="Node3D" parent="Entities" unique_id=674513544]
-
-[node name="Hazards" type="Node3D" parent="Entities" unique_id=674513545]
 
 [node name="HUD" parent="." unique_id=1920052359 instance=ExtResource("4_hud")]

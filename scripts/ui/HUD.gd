@@ -9,6 +9,7 @@ var game_manager: GameManager = null
 @onready var status_message_label: Label = $StatusMessageLabel
 @onready var status_timer: Timer = $StatusTimer
 @onready var seed_label: Label = $SeedLabel
+@onready var interaction_prompt_label: Label = $InteractionPromptLabel
 
 @onready var overlay: ColorRect = $Overlay
 @onready var overlay_title: Label = $Overlay/CenterContainer/VBoxContainer/TitleLabel
@@ -21,7 +22,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	overlay.visible = false
 	status_message_label.visible = false
-	update_cores(0, 3)
+	interaction_prompt_label.visible = false
 	update_alert_status("Patrol")
 
 	status_timer.timeout.connect(_on_status_timer_timeout)
@@ -56,7 +57,7 @@ func update_cores(collected: int, required: int) -> void:
 	if not is_node_ready():
 		return
 	cores_label.text = "Cores: %d / %d" % [collected, required]
-	if collected >= required:
+	if required > 0 and collected >= required:
 		objective_label.text = "Objective: Reach the Exit!"
 		show_status_message("ALL CORES COLLECTED — EXIT UNLOCKED!", 3.0)
 	else:
@@ -89,6 +90,11 @@ func set_seed_display(seed_value: int) -> void:
 		return
 	if seed_label != null:
 		seed_label.text = "SEED: %d" % seed_value
+
+
+func set_interaction_prompt(prompt_text: String) -> void:
+	interaction_prompt_label.text = prompt_text
+	interaction_prompt_label.visible = not prompt_text.is_empty()
 
 
 func on_locked_exit_attempted() -> void:
