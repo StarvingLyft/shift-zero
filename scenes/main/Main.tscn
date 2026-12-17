@@ -13,9 +13,10 @@ ambient_light_color = Color(0.35, 0.42, 0.5, 1)
 ambient_light_energy = 0.6
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_runtime"]
-geometry_parsed_geometry_type = 0
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 1
 agent_height = 2.0
-agent_radius = 0.6
+agent_radius = 0.75
 
 [node name="Main" type="Node3D" unique_id=1183184267]
 script = ExtResource("1_main")

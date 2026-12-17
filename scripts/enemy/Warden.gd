@@ -7,7 +7,7 @@ signal player_captured
 const ENDPOINT_DWELL_SECONDS: float = 1.6
 
 @export var patrol_speed: float = 4.3
-@export var chase_speed: float = 6.7
+@export var chase_speed: float = 6.3
 @export var investigate_speed: float = 4.2
 @export var turn_speed: float = 10.8
 @export var vision_range: float = 10.5
@@ -51,6 +51,8 @@ func _ready() -> void:
 	capture_area.body_entered.connect(_on_capture_area_body_entered)
 	state_machine.state_changed.connect(_on_state_machine_state_changed)
 	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
 	state_machine.setup(self)
 
 
@@ -132,6 +134,7 @@ func begin_return_to_route() -> void:
 			previous[neighbor] = current
 			queue.append(neighbor)
 	if nearest_route_cell == Vector2i(-1, -1):
+		finish_return_to_route(_nearest_route_cell_by_distance())
 		return
 	var reversed_path: Array[Vector2i] = [nearest_route_cell]
 	var cursor: Vector2i = nearest_route_cell
@@ -146,6 +149,17 @@ func begin_return_to_route() -> void:
 	else:
 		returning_to_route = true
 		set_movement_target(grid_cell_to_world(return_path[return_path_index]))
+
+
+func _nearest_route_cell_by_distance() -> Vector2i:
+	var best_cell: Vector2i = patrol_route[0]
+	var best_dist_sq: float = INF
+	for cell in patrol_route:
+		var dist_sq: float = global_position.distance_squared_to(grid_cell_to_world(cell))
+		if dist_sq < best_dist_sq:
+			best_dist_sq = dist_sq
+			best_cell = cell
+	return best_cell
 
 
 func finish_return_to_route(cell: Vector2i) -> void:
