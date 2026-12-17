@@ -1,0 +1,137 @@
+# Containment: Shift Zero
+
+A compact single-player 3D stealth vertical slice built in Godot 4.7: collect three energy cores, distract the patrolling Warden with a noise emitter, unlock the exit, and escape before you are captured.
+
+## Gameplay capture
+
+*Add a 60–90 second gameplay GIF or a few screenshots here (suggested path: `docs/media/gameplay.gif`).*
+
+## Controls
+
+| Action | Input |
+|---|---|
+| Move | `W` `A` `S` `D` or arrow keys |
+| Interact (collect a core / use the exit) | `E` |
+| Noise emitter | `Space` or `Q` (12 m radius, 4 s cooldown) |
+| Pause / Resume | `Esc` |
+| Restart | `R` |
+
+## How to run
+
+1. Install **Godot 4.7.x** (verified with 4.7.2 stable, GL Compatibility renderer).
+2. Open `project.godot` in the Godot editor and press **F5**, or run from a terminal:
+
+   ```sh
+   godot --path .
+   ```
+
+   The main scene is `res://scenes/main/Main.tscn`.
+3. Windows export builds are created from Godot via **Project → Export...** and are not checked into this repository.
+
+## How to play
+
+- Explore the facility and collect all **three energy cores**.
+- The exit stays red and locked until every core is collected, then turns green.
+- Stand at the exit and press `E` to escape and win.
+- The Warden patrols a deterministic route. It detects you within a **10.5 m, 70° vision cone** with a line-of-sight check, plus a **2 m proximity radius** that ignores facing.
+- If spotted, the Warden chases at **6.3 m/s** while you move at **6.5 m/s**, so you can outrun it on a straight line. If it loses sight, it stays committed for at least **1.2 s** before searching your last known position for **4 s**.
+- Press `Space` or `Q` to emit a noise pulse. A Warden within **12 m** investigates the pulse origin — useful for pulling it away from a core or a corridor.
+- If the Warden touches you, you are captured. `R` restarts from any state (playing, paused, won, lost).
+
+## Main features
+
+- **Seeded facility generator** — 6×6 grid built with an iterative recursive-backtracker spanning tree, optional loops, BFS-based gameplay placement, and a deterministic Warden patrol route (5–9 cells). The default seed (`80085`) is pinned in `Main.tscn` so the showcase layout is reproducible.
+- **Single-Warden finite state machine** — `PATROL → INVESTIGATE → CHASE → SEARCH → PATROL`, with one script per state and named transitions.
+- **Readable detection** — colour-coded Warden status/vision lights, HUD alert label, and distinct suspicious/alert audio cues.
+- **Noise emitter distraction** — expanding ring VFX, audio cue, 12 m hearing radius, 4 s cooldown, and signal-driven notification to the Warden.
+- **Complete objective loop** — 3 cores → exit unlocks → escape; locked-exit feedback when interacted with too early.
+- **Reliable game flow** — `PLAYING / PAUSED / WON / LOST` states, pause/win/lose overlays, resume/restart buttons, and `R` restart from every state.
+- **Audio feedback** — eight synthesized one-shot SFX cues (pickup, unlock, locked, noise, alert, suspicious, win, lose) with no external asset dependencies.
+- **Decoupled wiring** — signals between gameplay systems, `Main` as the composition root, and **no autoload singletons**.
+
+## Architecture overview
+
+```
+Main (Node3D)                         composition root + runtime bake/spawn/wiring
+├── GameManager (Node)                game state + core progress
+├── Sfx (Node)                        one-shot audio cue players
+├── LevelGenerator (Node3D)           seeded layout generation
+├── NavigationRegion3D                navmesh baked at runtime from collision shapes
+│   └── GeneratedTiles (Node3D)       instantiated tile scenes
+├── Entities (Node3D)
+│   ├── Interactables (Node3D)        runtime: Exit + 3 × EnergyCore
+│   ├── Player (CharacterBody3D)      runtime: movement, interaction, noise emitter
+│   └── Enemies (Node3D)              runtime: 1 × Warden
+└── HUD (CanvasLayer)                 objective/alert/prompt labels + overlays
+```
+
+`Main._ready()` generates the layout, builds the tiles, bakes the navigation mesh, spawns all entities, and then connects their signals. Gameplay systems never reach into each other's internals:
+
+- **GameManager** owns core count and the `PLAYING / PAUSED / WON / LOST` state machine; it does not know about player movement, AI, or UI nodes.
+- **Player** moves, finds the closest interactable via its `InteractionArea`, emits `interaction_prompt_changed`, and emits `noise_emitted(origin, radius)`.
+- **Warden** owns detection, navigation, capture, and delegates behaviour to its `StateMachine` (`PatrolState`, `InvestigateState`, `ChaseState`, `SearchState`).
+- **HUD** is driven by signals (`cores_updated`, `game_state_changed`, `state_changed`, `interaction_prompt_changed`, locked-exit signal).
+- **Sfx** is a passive listener wired from `Main` to the same gameplay signals.
+
+### Warden AI state machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> PATROL
+    PATROL --> INVESTIGATE : noise heard within radius
+    PATROL --> CHASE : player seen
+    INVESTIGATE --> CHASE : player seen
+    INVESTIGATE --> PATROL : sweep timeout (2.5 s)
+    SEARCH --> CHASE : player seen
+    SEARCH --> PATROL : search timeout (4.0 s)
+    CHASE --> SEARCH : LOS lost for 0.9 s (min chase 1.2 s)
+    INVESTIGATE --> INVESTIGATE : new noise (retarget)
+```
+
+| State | Behaviour | Exits |
+|---|---|---|
+| **PATROL** | Follows the deterministic grid route on the navmesh; dwells 1.6 s at endpoints. Re-entering patrol BFS-paths back to the nearest route cell. | Sees player → CHASE; hears noise → INVESTIGATE |
+| **INVESTIGATE** | Moves to the noise origin at 4.2 m/s, then sweeps ±45° for 2.5 s. | Sees player → CHASE; timer ends → PATROL |
+| **CHASE** | Pursues the latest known player position at 6.3 m/s, updating it while LOS holds. | LOS lost ≥ 0.9 s and chase ≥ 1.2 s → SEARCH |
+| **SEARCH** | Moves to the last known position, then sweeps ±55° for 4 s. | Sees player → CHASE; timer ends → PATROL |
+
+See [`docs/Architecture.md`](docs/Architecture.md) for the full scene tree, signal map, navigation details, and design trade-offs, and [`docs/KnownIssues.md`](docs/KnownIssues.md) for limitations and future work.
+
+## Technical decisions
+
+- **One script per FSM state** (`scripts/enemy/states/`) keeps each behaviour small and readable; a dictionary keyed by lowercase state name avoids hard-coded node paths. The trade-off is string-keyed transitions, which is acceptable for four states.
+- **Signals + composition root instead of autoloads.** `Main` is the only place that wires systems together. This keeps `GameManager`, `HUD`, `Player`, and `Warden` independently testable and easy to reason about.
+- **Runtime navmesh bake from collision shapes** (`geometry_parsed_geometry_type = 1`, `agent_radius = 0.75`) avoids runtime mesh parsing, works headlessly, and produces a clean bake with no warnings.
+- **Grid route + BFS rejoin** rather than pure navmesh wandering gives the Warden a deterministic, readable patrol and prevents it from getting stuck when returning from a chase/search.
+- **Pause via `get_tree().paused`** with `HUD` and `Sfx` set to `PROCESS_MODE_ALWAYS` so overlays and win/lose cues keep working while gameplay is frozen.
+- **Synthesized WAV cues** (generated offline by a small local script, checked in as `assets/audio/*.wav`) keep the project self-contained and easy to replace with recorded audio later.
+
+## Project layout
+
+```
+scripts/
+├── core/          GameManager.gd, Sfx.gd
+├── enemy/         Warden.gd, WardenStateMachine.gd
+│   └── states/    WardenState.gd, PatrolState.gd, InvestigateState.gd, ChaseState.gd, SearchState.gd
+├── interactables/ EnergyCore.gd, Exit.gd, NoiseEmitter.gd
+├── level/         LevelGenerator.gd
+├── main/          Main.gd
+├── player/        Player.gd
+└── ui/            HUD.gd
+scenes/
+├── main/          Main.tscn
+├── enemy/         Warden.tscn
+├── player/        Player.tscn
+├── interactables/ EnergyCore.tscn, Exit.tscn, NoiseEmitter.tscn
+├── level/         tiles/*.tscn, Facility.tscn (manual fallback, unused)
+└── ui/            HUD.tscn
+assets/audio/      pickup, unlock, locked, noise, alert, suspicious, win, lose (.wav)
+docs/              Architecture.md, KnownIssues.md
+```
+
+## Verification
+
+Verified with Godot 4.7.2 headless runs:
+
+- Clean launch (`--headless --path . --quit-after 200`): exit 0, no script errors, no warnings.
+- Temporary headless harnesses (not committed) confirmed the full loop: core pickups update the HUD via `cores_updated`, locked exit feedback, exit unlock, win/lose overlays, pause/resume, restart from PLAYING/PAUSED/WON/LOST, noise → investigate, CHASE→SEARCH hysteresis, navmesh bake, and all eight audio cues.
