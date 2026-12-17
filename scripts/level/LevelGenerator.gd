@@ -218,34 +218,6 @@ func build_tiles(parent_node: Node3D) -> void:
 			parent_node.add_child(tile)
 
 
-func debug_print_ascii_map() -> void:
-	if last_layout.is_empty() or not last_layout.has("cells"):
-		generate_layout()
-	var cells: Array = last_layout["cells"]
-	print("=== LevelGenerator layout ===")
-	print("Seed: %d | Grid: %d x %d | Loops chance: %.2f" % [int(last_layout["seed"]), grid_width, grid_height, loop_chance])
-	for z in grid_height:
-		var hline := "+"
-		for x in grid_width:
-			hline += "   +" if int(cells[x][z]) & DIR_N != 0 else "---+"
-		print(hline)
-		var vline := ""
-		for x in grid_width:
-			vline += " " if int(cells[x][z]) & DIR_W != 0 else "|"
-			vline += "   "
-		vline += " " if int(cells[grid_width - 1][z]) & DIR_E != 0 else "|"
-		print(vline)
-	var bottom := "+"
-	for x in grid_width:
-		bottom += "   +" if int(cells[x][grid_height - 1]) & DIR_S != 0 else "---+"
-	print(bottom)
-	print("Player spawn: %s | Exit spawn: %s (rot_y %.1f deg)" % [str(last_layout["player_spawn"]), str(last_layout["exit_spawn"]), rad_to_deg(float(last_layout["exit_rotation_y"]))])
-	print("Core spawns: %s" % str(last_layout["core_spawns"]))
-	print("Warden spawns: %s" % str(last_layout["warden_spawns"]))
-	print("Warden patrol routes: %s" % str(last_layout["warden_patrol_routes"]))
-	print("=============================")
-
-
 func _compute_bfs_distances(grid: Array, start: Vector2i) -> Dictionary:
 	var dist: Dictionary = {}
 	if grid.is_empty():

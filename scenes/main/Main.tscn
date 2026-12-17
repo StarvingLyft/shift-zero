@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://u5y6olwh66ei" path="res://scripts/core/GameManager.gd" id="2_gm"]
 [ext_resource type="Script" uid="uid://b0t07aw2h07ce" path="res://scripts/level/LevelGenerator.gd" id="3_gen"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="4_hud"]
+[ext_resource type="Script" path="res://scripts/core/Sfx.gd" id="5_sfx"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -24,6 +25,9 @@ seed_override = 80085
 
 [node name="GameManager" type="Node" parent="." unique_id=542154277]
 script = ExtResource("2_gm")
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("5_sfx")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1176902396]
 environment = SubResource("Environment_main")

@@ -15,6 +15,7 @@ extends Node3D
 @onready var interactables_root: Node3D = $Entities/Interactables
 @onready var enemies_root: Node3D = $Entities/Enemies
 @onready var hud: HUD = $HUD
+@onready var sfx: Sfx = $Sfx
 
 
 func _ready() -> void:
@@ -37,6 +38,19 @@ func _ready() -> void:
 
 func _on_game_state_changed(new_state: int) -> void:
 	hud.on_game_state_changed(new_state)
+	match new_state:
+		GameManager.GameState.WON:
+			sfx.play_win()
+		GameManager.GameState.LOST:
+			sfx.play_lose()
+
+
+func _on_warden_state_changed(state_name: String) -> void:
+	match state_name.to_lower():
+		"investigate", "search":
+			sfx.play_suspicious()
+		"chase":
+			sfx.play_alert()
 
 
 func _spawn_and_wire_entities(layout: Dictionary) -> void:
@@ -47,7 +61,9 @@ func _spawn_and_wire_entities(layout: Dictionary) -> void:
 	interactables_root.add_child(exit)
 	exit.player_exited.connect(game_manager.win_game)
 	exit.locked_interaction_attempted.connect(Callable(hud, "on_locked_exit_attempted"))
+	exit.locked_interaction_attempted.connect(sfx.play_locked)
 	game_manager.all_cores_collected.connect(exit.unlock)
+	game_manager.all_cores_collected.connect(sfx.play_unlock)
 
 	# Energy cores
 	var core_spawns: Array = layout["core_spawns"]
@@ -56,12 +72,14 @@ func _spawn_and_wire_entities(layout: Dictionary) -> void:
 		core.position = core_spawns[i] as Vector3
 		interactables_root.add_child(core)
 		core.collected.connect(game_manager.collect_core)
+		core.collected.connect(sfx.play_pickup)
 
 	# Player
 	var player: Player = player_scene.instantiate() as Player
 	player.position = layout["player_spawn"] as Vector3
 	player.game_manager = game_manager
 	player.interaction_prompt_changed.connect(hud.set_interaction_prompt)
+	player.noise_emitted.connect(func(_origin: Vector3, _radius: float) -> void: sfx.play_noise())
 	entities_root.add_child(player)
 
 	# Warden(s)
@@ -82,4 +100,5 @@ func _spawn_and_wire_entities(layout: Dictionary) -> void:
 		enemies_root.add_child(warden)
 		warden.player_captured.connect(game_manager.lose_game)
 		warden.state_changed.connect(hud.update_alert_status)
+		warden.state_changed.connect(_on_warden_state_changed)
 		player.noise_emitted.connect(warden.on_noise_heard)

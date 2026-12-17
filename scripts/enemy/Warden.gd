@@ -295,4 +295,3 @@ func _on_capture_area_body_entered(body: Node3D) -> void:
 
 func _on_state_machine_state_changed(state_name: String) -> void:
 	state_changed.emit(state_name)
-	print("[Warden] State -> %s" % state_name.to_upper())

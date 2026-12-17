@@ -36,7 +36,6 @@ func interact(_actor: Node) -> void:
 		return
 	if not is_unlocked:
 		locked_interaction_attempted.emit()
-		print("[Exit] Locked! Collect all energy cores first.")
 		return
 	_has_exited = true
 	player_exited.emit()

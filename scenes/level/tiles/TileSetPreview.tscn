@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://fiateoscourh"]
+[gd_scene format=3 uid="uid://dvq44k08e874t"]
 
 [ext_resource type="PackedScene" path="res://scenes/level/tiles/Tile_DeadEnd.tscn" id="1_deadend"]
 [ext_resource type="PackedScene" path="res://scenes/level/tiles/Tile_Straight.tscn" id="2_straight"]
