@@ -127,6 +127,36 @@ theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 text = "Press ESC to Resume or R to Restart"
 
+[node name="SeedRow" type="HBoxContainer" parent="Overlay/CenterContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SeedPromptLabel" type="Label" parent="Overlay/CenterContainer/VBoxContainer/SeedRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Seed:"
+
+[node name="SeedInput" type="LineEdit" parent="Overlay/CenterContainer/VBoxContainer/SeedRow"]
+custom_minimum_size = Vector2(170, 38)
+layout_mode = 2
+placeholder_text = "Blank = random"
+max_length = 9
+alignment = 1
+
+[node name="RestartSeedButton" type="Button" parent="Overlay/CenterContainer/VBoxContainer/SeedRow"]
+custom_minimum_size = Vector2(170, 38)
+layout_mode = 2
+text = "Restart with Seed"
+
+[node name="SeedErrorLabel" type="Label" parent="Overlay/CenterContainer/VBoxContainer"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "Enter a seed from 1 to 999999999, or leave blank for random."
+horizontal_alignment = 1
+
 [node name="ResumeButton" type="Button" parent="Overlay/CenterContainer/VBoxContainer"]
 custom_minimum_size = Vector2(200, 42)
 layout_mode = 2
@@ -138,3 +168,9 @@ custom_minimum_size = Vector2(200, 42)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Restart (R)"
+
+[node name="MainMenuButton" type="Button" parent="Overlay/CenterContainer/VBoxContainer"]
+custom_minimum_size = Vector2(200, 38)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Main Menu"

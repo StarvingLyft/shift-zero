@@ -4,7 +4,7 @@ This document describes how the vertical slice is put together, what each script
 
 ## 1. Scene tree
 
-`scenes/main/Main.tscn` is the entry scene (`run/main_scene` in `project.godot`).
+`scenes/ui/MainMenu.tscn` is the entry scene (`run/main_scene` in `project.godot`). It presents the title screen and an optional facility seed field, then loads `scenes/main/Main.tscn`; `Main.tscn` can still be run directly (and is what the trailer rig instantiates), in which case its pinned `seed_override = 80085` applies.
 
 ```
 Main (Node3D)                          scripts/main/Main.gd
@@ -28,7 +28,7 @@ The player is spawned as `Entities/Player`, and the Warden resolves it through `
 ### Startup sequence (`Main._ready`)
 
 1. `hud.game_manager = game_manager`; connect `game_manager.cores_updated → hud.update_cores` and `game_manager.game_state_changed → Main._on_game_state_changed`.
-2. `level_generator.generate_layout(seed_override)` — uses `seed_override` when > 0, otherwise `level_generator.level_seed`, otherwise a random non-zero seed. The default scene pins `seed_override = 80085`.
+2. Resolve the requested seed: a pending seed queued via `Main.queue_seed()` (from the main menu or a seed-restart) wins, otherwise `seed_override` from the scene (default `80085`). A requested value of `0` means random. Then `level_generator.generate_layout(requested_seed)` — uses the requested seed when > 0, otherwise `level_generator.level_seed`, otherwise a random non-zero seed.
 3. `level_generator.build_tiles(generated_tiles)`.
 4. `game_manager.required_cores` is set from the number of core spawns; HUD seed label is updated.
 5. Wait one physics frame, then `nav_region.bake_navigation_mesh(true)` and await `bake_finished`.
@@ -38,7 +38,8 @@ The player is spawned as `Entities/Player`, and the Warden resolves it through `
 
 | Script | Owns | Does not own |
 |---|---|---|
-| `scripts/core/GameManager.gd` | Game state (`PLAYING`, `PAUSED`, `WON`, `LOST`), collected/required core counts, win/lose/pause/restart flow. | Player movement, AI, UI layout, level generation. |
+| `scripts/core/GameManager.gd` | Game state (`PLAYING`, `PAUSED`, `WON`, `LOST`), collected/required core counts, win/lose/pause flow, same-seed or custom-seed restart, return to main menu. | Player movement, AI, UI layout, level generation. |
+| `scripts/ui/MainMenu.gd` | Title screen, seed validation/filtering, queuing the chosen seed on `Main`, starting the game or quitting. | Gameplay rules, scene wiring. |
 | `scripts/main/Main.gd` | Composition root: generation, navmesh bake, spawning, signal wiring, audio/GUI reaction to state changes. | Gameplay rules or movement logic. |
 | `scripts/player/Player.gd` | Movement/acceleration/friction, interactable proximity (`InteractionArea`), interaction prompt text, noise emitter cooldown + pulse spawn + `noise_emitted`. | Objective tracking, Warden detection. |
 | `scripts/enemy/Warden.gd` | Vision/proximity/LOS detection, `last_known_player_pos` / `investigate_pos`, movement helpers, randomized grid patrol (`pick_next_patrol_target`), capture area, status light colour, state-machine relay. | State-specific timers/sweeps (delegated to state scripts). |
@@ -48,7 +49,7 @@ The player is spawned as `Entities/Player`, and the Warden resolves it through `
 | `scripts/interactables/Exit.gd` | Locked/unlocked visual state, `player_exited` / `locked_interaction_attempted` signals, prompt text. | Win state itself. |
 | `scripts/interactables/NoiseEmitter.gd` | Expanding/fading ring VFX and self-cleanup after `duration`. | Hearing checks or Warden state changes. |
 | `scripts/level/LevelGenerator.gd` | Seeded grid generation, tile mask → tile/rotation resolution, BFS gameplay placement, Warden spawn selection. | Instantiating gameplay entities or precomputing patrol routes. |
-| `scripts/ui/HUD.gd` | Labels, status toast, interaction prompt, overlays, pause/restart input, button actions. | Game rules or direct scene loading (delegates to `GameManager`). |
+| `scripts/ui/HUD.gd` | Labels, status toast, interaction prompt, overlays, pause/restart input, overlay seed entry/validation, button actions. | Game rules or direct scene loading (delegates to `GameManager`). |
 | `scripts/core/Sfx.gd` | One `AudioStreamPlayer` per cue, cue lookup/play, volume offsets. | Which gameplay event triggers which cue (wired in `Main`). |
 
 ## 3. Signal map
@@ -68,7 +69,7 @@ The player is spawned as `Entities/Player`, and the Warden resolves it through `
 
 Internal signals:
 
-- `HUD` handles `pause` / `restart` input actions and delegates to `GameManager` (`toggle_pause`, `restart_game`).
+- `HUD` handles `pause` / `restart` input actions and delegates to `GameManager` (`toggle_pause`, `restart_game`, `return_to_main_menu`). `R` restarts with the current seed; the overlay seed field restarts with the entered seed or a random one when blank.
 - `Exit` / `EnergyCore` / `NoiseEmitter` never reference the Warden or `GameManager` directly; `Main` connects them.
 - `Warden.on_noise_heard(origin, radius)` checks distance to the noise origin and transitions to `Investigate` (or re-enters `Investigate` to retarget if already investigating); it ignores noise while in `Chase`.
 
@@ -157,7 +158,8 @@ Note: Godot's layer numbers are 1-based while collision masks/layers are bitmask
 - `collect_core()` increments the count, emits `cores_updated`, and emits `all_cores_collected` once the threshold is reached.
 - `win_game()` / `lose_game()` ignore calls when not `PLAYING`, set `current_state`, pause the tree (`get_tree().paused = true`), then emit `game_state_changed`.
 - `toggle_pause()` flips between `PLAYING` and `PAUSED` (also using `get_tree().paused`).
-- `restart_game()` unpauses and calls `reload_current_scene()`.
+- `restart_game(seed_value)` queues `seed_value` on `Main` (when >= 0), unpauses, and calls `reload_current_scene()`, so the reloaded run uses that seed; `return_to_main_menu()` clears any pending seed, unpauses, and changes to `res://scenes/ui/MainMenu.tscn`.
+- The main menu validates the optional seed field (digits only, 1–999999999, blank = random), calls `Main.queue_seed()`, then changes to `Main.tscn`. `Main` consumes the pending seed once in `_ready()`.
 - `HUD` and `Sfx` set `process_mode = PROCESS_MODE_ALWAYS` so input, overlays, and win/lose cues keep working while the tree is paused. `Player._physics_process` and interaction input early-return unless `game_manager.current_state == PLAYING`, and Warden/state physics stops with the paused tree.
 
 ## 8. Audio
@@ -179,7 +181,7 @@ A looping ambient drone was prototyped and removed because a permanently active 
 
 ## 9. Why the current shape
 
-- **No autoload singletons.** With one level, one player, one Warden, and one HUD, `Main` is a natural composition root. Signals keep the systems decoupled without a global event bus, and headless test scenes can instantiate `Main` directly.
+- **No autoload singletons.** With one level, one player, one Warden, and one HUD, `Main` is a natural composition root. Signals keep the systems decoupled without a global event bus, and headless test scenes can instantiate `Main` directly. The one-shot seed handoff between the menu/restart and the next `Main` load uses a static `_pending_seed` on `Main` rather than an autoload.
 - **One script per AI state.** Four behaviours are small and mutually exclusive; each state can be read in isolation and has an explicit `enter`/`physics_update`. A behaviour tree or utility AI would be over-engineering for this scope.
 - **String-keyed transitions.** `transition_to("Chase")` is readable and tolerant of scene renames; the cost is losing compile-time checking. For four states this is a reasonable trade-off.
 - **Procedural seed frozen for the slice.** Seeded generation was already in place and already testable, so it was kept rather than rewriting a handcrafted level under deadline pressure; the default `Main.tscn` pins seed `80085` so the showcase layout is reproducible. The Warden's patrol is intentionally not seed-bound: its RNG is randomized on every load, so the same layout still produces a different patrol each run. The manual `scenes/level/Facility.tscn` scene is retained as an unused fallback.

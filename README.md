@@ -2,6 +2,8 @@
 
 A compact single-player 3D stealth vertical slice built in Godot 4.7: collect three energy cores, distract the patrolling Warden with a noise emitter, unlock the exit, and escape before you are captured.
 
+**Play the Windows build:** [Download Containment: Shift Zero v1.0.0](https://github.com/StarvingLyft/shift-zero/releases/tag/v1.0.0)
+
 ## Gameplay capture
 
 
@@ -20,7 +22,8 @@ https://github.com/user-attachments/assets/14be2516-fe91-4d31-ace2-e602b844109a
 | Interact (collect a core / use the exit) | `E` |
 | Noise emitter | `Space` or `Q` (12 m radius, 4 s cooldown) |
 | Pause / Resume | `Esc` |
-| Restart | `R` |
+| Restart (same seed) | `R` |
+| Custom seed | Main menu seed field, or the seed field on the pause / win / lose overlay (blank = random) |
 
 ## How to run
 
@@ -31,8 +34,8 @@ https://github.com/user-attachments/assets/14be2516-fe91-4d31-ace2-e602b844109a
    godot --path .
    ```
 
-   The main scene is `res://scenes/main/Main.tscn`.
-3. Windows export builds are created from Godot via **Project → Export...** and are not checked into this repository.
+   The entry scene is `res://scenes/ui/MainMenu.tscn` (title screen with seed entry). Starting the shift loads `res://scenes/main/Main.tscn`.
+3. **Play the prebuilt Windows build:** download the ZIP from the [v1.0.0 release](https://github.com/StarvingLyft/shift-zero/releases/tag/v1.0.0), extract it, and run the executable. Export builds are not checked into this repository; to rebuild from source, use **Project → Export...** in Godot.
 
 ## How to play
 
@@ -42,16 +45,16 @@ https://github.com/user-attachments/assets/14be2516-fe91-4d31-ace2-e602b844109a
 - The Warden patrols the facility on its own, choosing a new adjacent room at each junction; its route is randomized every run even though the layout seed is fixed. It detects you within a **10.5 m, 70° vision cone** with a line-of-sight check, plus a **2 m proximity radius** that ignores facing.
 - If spotted, the Warden chases at **6.3 m/s** while you move at **6.5 m/s**, so you can outrun it on a straight line. If it loses sight, it stays committed for at least **1.2 s** before searching your last known position for **4 s**.
 - Press `Space` or `Q` to emit a noise pulse. A Warden within **12 m** investigates the pulse origin — useful for pulling it away from a core or a corridor.
-- If the Warden touches you, you are captured. `R` restarts from any state (playing, paused, won, lost).
+- If the Warden touches you, you are captured. `R` restarts from any state (playing, paused, won, lost) with the same seed. On the pause, win, and lose overlays you can instead type a different seed and press **Restart with Seed** (leave it blank for a random layout), or return to the **Main Menu**.
 
 ## Main features
 
-- **Seeded facility generator** — 6×6 grid built with an iterative recursive-backtracker spanning tree, optional loops, and BFS-based gameplay placement. The default seed (`80085`) is pinned in `Main.tscn` so the showcase layout is reproducible, while the Warden's patrol path is randomized every run.
+- **Seeded facility generator with seed entry** — 6×6 grid built with an iterative recursive-backtracker spanning tree, optional loops, and BFS-based gameplay placement. Enter a seed (1–999999999) on the main menu or on the pause/result overlay to replay a layout, leave it blank for a random one, or run `Main.tscn` directly to use the pinned showcase seed (`80085`). The Warden's patrol path is randomized every run regardless of seed.
 - **Single-Warden finite state machine** — `PATROL → INVESTIGATE → CHASE → SEARCH → PATROL`, with one script per state, named transitions, and a randomized room-to-room patrol that changes each run.
 - **Readable detection** — colour-coded Warden status/vision lights, HUD alert label, and distinct suspicious/alert audio cues.
 - **Noise emitter distraction** — expanding ring VFX, audio cue, 12 m hearing radius, 4 s cooldown, and signal-driven notification to the Warden.
 - **Complete objective loop** — 3 cores → exit unlocks → escape; locked-exit feedback when interacted with too early.
-- **Reliable game flow** — `PLAYING / PAUSED / WON / LOST` states, pause/win/lose overlays, resume/restart buttons, and `R` restart from every state.
+- **Reliable game flow** — title/main menu with seed entry, `PLAYING / PAUSED / WON / LOST` states, pause/win/lose overlays, same-seed and custom-seed restart buttons, Main Menu return, and `R` restart from every state.
 - **Audio feedback** — eight synthesized one-shot SFX cues (pickup, unlock, locked, noise, alert, suspicious, win, lose) with no external asset dependencies.
 - **Decoupled wiring** — signals between gameplay systems, `Main` as the composition root, and **no autoload singletons**.
 
@@ -83,15 +86,15 @@ Main (Node3D)                         composition root + runtime bake/spawn/wiri
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PATROL
-    PATROL --> INVESTIGATE : noise heard within radius
-    PATROL --> CHASE : player seen
-    INVESTIGATE --> CHASE : player seen
-    INVESTIGATE --> PATROL : sweep timeout (2.5 s)
-    SEARCH --> CHASE : player seen
-    SEARCH --> PATROL : search timeout (4.0 s)
-    CHASE --> SEARCH : LOS lost for 0.9 s (min chase 1.2 s)
-    INVESTIGATE --> INVESTIGATE : new noise (retarget)
+	[*] --> PATROL
+	PATROL --> INVESTIGATE : noise heard within radius
+	PATROL --> CHASE : player seen
+	INVESTIGATE --> CHASE : player seen
+	INVESTIGATE --> PATROL : sweep timeout (2.5 s)
+	SEARCH --> CHASE : player seen
+	SEARCH --> PATROL : search timeout (4.0 s)
+	CHASE --> SEARCH : LOS lost for 0.9 s (min chase 1.2 s)
+	INVESTIGATE --> INVESTIGATE : new noise (retarget)
 ```
 
 | State | Behaviour | Exits |
@@ -123,14 +126,14 @@ scripts/
 ├── level/         LevelGenerator.gd
 ├── main/          Main.gd
 ├── player/        Player.gd
-└── ui/            HUD.gd
+└── ui/            MainMenu.gd, HUD.gd
 scenes/
 ├── main/          Main.tscn
 ├── enemy/         Warden.tscn
 ├── player/        Player.tscn
 ├── interactables/ EnergyCore.tscn, Exit.tscn, NoiseEmitter.tscn
 ├── level/         tiles/*.tscn, Facility.tscn (manual fallback, unused)
-└── ui/            HUD.tscn
+└── ui/            MainMenu.tscn, HUD.tscn
 assets/audio/      pickup, unlock, locked, noise, alert, suspicious, win, lose (.wav)
 docs/              Architecture.md, KnownIssues.md
 ```

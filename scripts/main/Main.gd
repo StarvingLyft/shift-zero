@@ -1,6 +1,8 @@
 class_name Main
 extends Node3D
 
+static var _pending_seed: int = -1
+
 @export var seed_override: int = 0 # Set > 0 in Inspector to lock a seed
 @export var player_scene: PackedScene = preload("res://scenes/player/Player.tscn")
 @export var warden_scene: PackedScene = preload("res://scenes/enemy/Warden.tscn")
@@ -18,11 +20,23 @@ extends Node3D
 @onready var sfx: Sfx = $Sfx
 
 
+static func queue_seed(seed_value: int) -> void:
+	_pending_seed = seed_value
+
+
+static func clear_pending_seed() -> void:
+	_pending_seed = -1
+
+
 func _ready() -> void:
 	hud.game_manager = game_manager
 	game_manager.cores_updated.connect(hud.update_cores)
 	game_manager.game_state_changed.connect(_on_game_state_changed)
-	var layout: Dictionary = level_generator.generate_layout(seed_override)
+	var requested_seed: int = seed_override
+	if _pending_seed >= 0:
+		requested_seed = _pending_seed
+		_pending_seed = -1
+	var layout: Dictionary = level_generator.generate_layout(requested_seed)
 	level_generator.build_tiles(generated_tiles)
 	game_manager.required_cores = (layout["core_spawns"] as Array).size()
 	if hud.has_method("set_seed_display"):

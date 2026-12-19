@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://ct8op7xibyg2s"]
+
+[ext_resource type="PackedScene" uid="uid://ch1nr0fs0jtdw" path="res://scenes/main/Main.tscn" id="1_main"]
+[ext_resource type="Script" uid="uid://omgkhp5hq14a" path="res://scripts/trailer/TrailerDirector.gd" id="2_director"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_ceiling"]
+size = Vector3(32, 0.2, 26)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ceiling"]
+albedo_color = Color(0.08, 0.1, 0.13, 1)
+roughness = 0.9
+
+[node name="TrailerStage" type="Node3D" unique_id=1500489031]
+
+[node name="Main" parent="." unique_id=1088187960 instance=ExtResource("1_main")]
+
+[node name="FilmingCeiling" type="MeshInstance3D" parent="." unique_id=1861750624]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
+visible = false
+mesh = SubResource("BoxMesh_ceiling")
+surface_material_override/0 = SubResource("StandardMaterial3D_ceiling")
+
+[node name="CorridorWallCam" type="Camera3D" parent="." unique_id=1899400671]
+transform = Transform3D(-0.579469, 0, -0.815, 0, 1, 0, 0.815, 0, -0.579469, -6.8, 1.6, -0.5)
+fov = 55.0
+
+[node name="TrailerDirector" type="Node3D" parent="." unique_id=2105161424]
+script = ExtResource("2_director")

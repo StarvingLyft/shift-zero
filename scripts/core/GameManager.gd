@@ -60,6 +60,14 @@ func toggle_pause() -> void:
 		game_state_changed.emit(current_state)
 
 
-func restart_game() -> void:
+func restart_game(seed_value: int = -1) -> void:
+	if seed_value >= 0:
+		Main.queue_seed(seed_value)
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+func return_to_main_menu() -> void:
+	Main.clear_pending_seed()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/ui/MainMenu.tscn")
