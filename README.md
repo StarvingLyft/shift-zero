@@ -4,7 +4,13 @@ A compact single-player 3D stealth vertical slice built in Godot 4.7: collect th
 
 ## Gameplay capture
 
-*Add a 60–90 second gameplay GIF or a few screenshots here (suggested path: `docs/media/gameplay.gif`).*
+
+
+https://github.com/user-attachments/assets/14be2516-fe91-4d31-ace2-e602b844109a
+
+
+
+
 
 ## Controls
 
